@@ -11,9 +11,9 @@
  * Required services: MQTT broker (e.g., Home Assistant Mosquitto addon)
  */
 
+#include <Arduino.h>
 #include <WiFi.h>
-#include <ArduinoJson.h>
-#include <ESPHomeAssistant.h>
+#include "ESPHomeAssistant.h"
 
 // ============================================================================
 // Configuration - UPDATE THESE VALUES FOR YOUR NETWORK
@@ -81,7 +81,7 @@ float getPressure() {
 // ============================================================================
 
 String onDeviceStateRequested() {
-    DynamicJsonDocument doc(512);
+    JsonDocument doc;
     
     doc["temperature"] = String(getTemperature(), 1);
     doc["humidity"] = String(getHumidity(), 1);
@@ -89,6 +89,8 @@ String onDeviceStateRequested() {
     
     String payload;
     serializeJson(doc, payload);
+    doc.clear();
+
     return payload;
 }
 
@@ -151,7 +153,7 @@ void setup() {
     // 2. Publish device discovery configuration
     // 3. Start publishing device state periodically
     HA::initialize(device);
-    
+
     Serial.println("Home Assistant integration initialized!");
     Serial.println("Check Home Assistant -> Settings -> Devices & services for your new device.");
 }

@@ -1,0 +1,9 @@
+{
+  "folders": [
+    { "path": ".", "name": "ESPHomeAssistant" },
+    { "path": "examples/BasicExample", "name": "BasicExample" }
+  ],
+  "settings": {
+    "platformio-ide.projectDir": "${workspaceFolder:BasicExample}"
+  }
+}

@@ -180,7 +180,7 @@ HA::Climate::create("climate_001", "Thermostat")
 ```cpp
 // Custom state provider function
 String onDeviceStateRequested() {
-    DynamicJsonDocument doc(512);
+    JsonDocument doc;
     
     doc["temperature"] = String(getTemperature(), 1);
     doc["humidity"] = String(getHumidity(), 0);

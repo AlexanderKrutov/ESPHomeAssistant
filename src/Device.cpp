@@ -89,11 +89,10 @@ namespace HA {
     }
 
     String Device::serializeToJson() {
-        // Use DynamicJsonDocument for heap allocation (avoids stack overflow on ESP32)
-        DynamicJsonDocument doc(1024);
+        JsonDocument doc;
 
         // Serialize device info
-        JsonObject device = doc.createNestedObject("dev");
+        JsonObject device = doc["dev"].to<JsonObject>();
         device["ids"] = _deviceId;
         device["name"] = _deviceName;
         device["mf"] = _manufacturer;
@@ -105,16 +104,16 @@ namespace HA {
         }
 
         // Serialize origin info (required for device-based MQTT discovery)
-        JsonObject origin = doc.createNestedObject("o");
+        JsonObject origin = doc["o"].to<JsonObject>();
         origin["name"] = _originName;
         origin["sw"] = _originSwVersion;
         
         // Serialize components
-        JsonObject components = doc.createNestedObject("cmps");
+        JsonObject components = doc["cmps"].to<JsonObject>();
 
         // Serialize each component
         for (auto* comp : _components) {
-            JsonObject compObj = components.createNestedObject(comp->getUniqueId());
+            JsonObject compObj = components[comp->getUniqueId().c_str()].to<JsonObject>();
             comp->serializeToJson(this, compObj);
         }
 

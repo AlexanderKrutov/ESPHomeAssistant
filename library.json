@@ -1,6 +1,6 @@
 {
   "name": "ESPHomeAssistant",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Home Assistant MQTT Device Auto Discovery library for ESP32. Automatically register sensors, binary sensors, events, and climate entities with Home Assistant.",
   "keywords": "home-assistant, mqtt, sensor, esp32, discovery",
   "homepage": "https://github.com/AlexanderKrutov/ESPHomeAssistant",
@@ -23,6 +23,11 @@
       "owner": "bblanchon",
       "name": "ArduinoJson",
       "version": "^7.0.0"
+    },
+    {
+      "owner": "knolleary",
+      "name": "PubSubClient",
+      "version": "^2.8"
     }
   ],
   "export": {
