@@ -28,7 +28,7 @@ Add to your `platformio.ini`:
 
 ```ini
 lib_deps =
-    akrutov/ESPHomeAssistant@^1.0.0
+    AlexanderKrutov/ESPHomeAssistant@^1.0.0
 ```
 
 Or use local library path:
