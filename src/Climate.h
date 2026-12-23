@@ -6,6 +6,7 @@
 #include "Device.h"
 
 namespace HA {
+
     class Device;
 
     /**
@@ -63,12 +64,19 @@ namespace HA {
         Climate* setAvailabilityTopic(const String& topic);
 
         /**
-         * @brief Set the topic and optional template for current temperature state.
+         * @brief Set the topic for current temperature state.
          * @param topic MQTT topic for receiving current temperature readings.
          * @param templateStr Optional JSON template to extract temperature value from payload.
          * @return Pointer to this for method chaining.
          */
-        Climate* setCurrentTemperatureTopic(const String& topic, const String& templateStr = "");
+        Climate* setCurrentTemperatureTopic(const String& topic);
+
+        /**
+         * @brief Set the template for current temperature state.
+         * @param templateStr JSON template to extract temperature value from payload.
+         * @return Pointer to this for method chaining.
+         */
+        Climate* setCurrentTemperatureTemplate(const String& templateStr);
 
         /**
          * @brief Set the topic and optional template for target temperature state.
@@ -79,12 +87,25 @@ namespace HA {
         Climate* setTargetTemperatureTopic(const String& topic, const String& templateStr = "");
 
         /**
-         * @brief Set the topic and optional template for climate mode state.
+         * @brief Set the template for target temperature state.
+         * @param templateStr Optional JSON template to extract target temperature value.
+         * @return Pointer to this for method chaining.
+         */
+        Climate* setTargetTemperatureTemplate(const String& templateStr);
+
+        /**
+         * @brief Set the topic for climate mode state.
          * @param topic MQTT topic for receiving current mode state.
+         * @return Pointer to this for method chaining.
+         */
+        Climate* setModeStateTopic(const String& topic);
+
+        /**
+         * @brief Set the template for climate mode state.
          * @param templateStr Optional JSON template to extract mode value from payload.
          * @return Pointer to this for method chaining.
          */
-        Climate* setModeStateTopic(const String& topic, const String& templateStr = "");
+        Climate* setModeStateTemplate(const String& templateStr);
 
         /**
          * @brief Set the MQTT topic for sending mode commands.
@@ -105,7 +126,7 @@ namespace HA {
          * @param modes Vector of mode strings (e.g., "off", "heat", "cool", "auto", "dry").
          * @return Pointer to this for method chaining.
          */
-        Climate* addSupportedModes(const std::vector<String>& modes);
+        Climate* setSupportedModes(const std::vector<String>& modes);
 
         /**
          * @brief Add this climate entity to a Home Assistant device.

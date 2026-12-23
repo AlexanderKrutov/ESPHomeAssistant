@@ -76,9 +76,12 @@ float getPressure() {
     return 1013.25;
 }
 
-// ============================================================================
-// Device State Provider
-// ============================================================================
+float targetTemp = 23.5;
+
+String thermostatMode = "auto";
+String switchState = "OFF";
+String alarmState = "DISARMED";
+
 
 String onDeviceStateRequested() {
     JsonDocument doc;
@@ -86,12 +89,34 @@ String onDeviceStateRequested() {
     doc["temperature"] = String(getTemperature(), 1);
     doc["humidity"] = String(getHumidity(), 1);
     doc["pressure"] = String(getPressure(), 1);
+    doc["thermostat_cur_temp"] = String(getTemperature(), 1);
+    doc["thermostat_target_temp"] = String(targetTemp, 1);
+    doc["thermostat_mode"] = thermostatMode;
+    doc["alarm_state"] = alarmState;
+    doc["switch_state"] = switchState;
     
     String payload;
     serializeJson(doc, payload);
     doc.clear();
 
     return payload;
+}
+
+// Command handlers 
+void onThermostatModeChanged(String mode) {
+    thermostatMode = mode;
+}
+
+void onThermostatTargetTempChanged(String temperature) {
+    targetTemp = temperature.toFloat();
+}
+
+void onSwitchStateChanged(String state) {
+    switchState = state;
+}
+
+void onAlarmStateChanged(String state) {
+    alarmState = state;
 }
 
 // ============================================================================
@@ -109,50 +134,90 @@ void setup() {
     connectWiFi();
     
     // Get unique device ID from MAC address
-    String deviceId = WiFi.macAddress();
-    deviceId.replace(":", "");
+    String id = WiFi.macAddress();
+    id.replace(":", "");
+
+    String deviceId = "testdevice_" + id;
     
     // Configure MQTT connection
     HA::setConnection(MQTT_SERVER, MQTT_PORT, MQTT_USER, MQTT_PASS, 10);
-    
+
     // Create Home Assistant device with configuration
-    auto device = HA::Device::create("esp32_" + deviceId, "ESP32 Weather Station")
+    auto device = HA::Device::create(deviceId, "Test device")
         ->setManufacturer("Example Corp")
-        ->setModel("ESP32-S3")
+        ->setModel("ESP32")
         ->setHardwareVersion("1.0")
         ->setSoftwareVersion("1.0.0")
         ->setStateProvider(onDeviceStateRequested);
     
     // Add Temperature Sensor
-    HA::Sensor::create("temp_" + deviceId, "Temperature")
+    HA::Sensor::create("temp_" + id, "Temperature")
         ->setDeviceClass(HA::DeviceClass::Temperature)
         ->setUnitOfMeasure("°C")
+        ->setValueTemplate("{{ value_json.temperature | is_defined }}")
         ->setSuggestedDisplayPrecision(1)
         ->setIcon("mdi:thermometer")
         ->addToDevice(device);
     
     // Add Humidity Sensor
-    HA::Sensor::create("humidity_" + deviceId, "Humidity")
+    HA::Sensor::create("humidity_" + id, "Humidity")
         ->setDeviceClass(HA::DeviceClass::Humidity)
         ->setUnitOfMeasure("%")
+        ->setValueTemplate("{{ value_json.humidity | is_defined }}")
         ->setSuggestedDisplayPrecision(0)
         ->setIcon("mdi:water-percent")
         ->addToDevice(device);
     
     // Add Pressure Sensor
-    HA::Sensor::create("pressure_" + deviceId, "Pressure")
+    HA::Sensor::create("pressure_" + id, "Atm. pressure")
         ->setDeviceClass(HA::DeviceClass::AtmosphericPressure)
         ->setUnitOfMeasure("hPa")
         ->setSuggestedDisplayPrecision(1)
+        ->setValueTemplate("{{ value_json.pressure | is_defined }}")
         ->setIcon("mdi:weather-cloudy")
         ->addToDevice(device);
+
+    HA::Climate::create("thermostat_" + id, "My thermostat")
+        ->setMinTemp(15)
+        ->setMaxTemp(30)
+        ->setTempStep(0.5)
+        ->setTempUnit("C")
+        ->setSupportedModes({"off", "heat", "cool", "auto"})
+        // states
+        ->setCurrentTemperatureTemplate("{{ value_json.thermostat_cur_temp }}")
+        ->setModeStateTemplate("{{ value_json.thermostat_mode }}")
+        ->setTargetTemperatureTemplate("{{ value_json.thermostat_target_temp }}")
+        // commands
+        ->setModeCommandTopic("home/" + deviceId + "/commands/mode")
+        ->setTargetTemperatureCommandTopic("home/" + deviceId + "/commands/temp")
+        ->addToDevice(device);
+
+    HA::subscribeToTopic("home/" + deviceId + "/commands/mode", onThermostatModeChanged);
+    HA::subscribeToTopic("home/" + deviceId + "/commands/temp", onThermostatTargetTempChanged);
+
+    HA::AlarmControlPanel::create("alarm_panel_" + id, "Alarm panel")
+        ->setCode("1234")
+        ->setSupportedModes({"arm_away"})
+        ->setStateTemplate("{{ value_json.alarm_state }}")
+        ->setCommandTopic("home/" + deviceId + "/commands/alarm")
+        ->addToDevice(device);
+
+    HA::subscribeToTopic("home/" + deviceId + "/commands/alarm", onAlarmStateChanged);
+
+    HA::Switch::create("switch_" + id, "Allow pairing")
+        ->setValueTemplate("{{ value_json.switch_state }}")
+        ->setCommandTopic("home/" + deviceId + "/commands/switch")
+        ->setIcon("mdi:human-greeting-proximity")
+        ->addToDevice(device);
+
+    HA::subscribeToTopic("home/" + deviceId + "/commands/switch", onSwitchStateChanged);
     
     // Initialize Home Assistant integration
-    // This will:
-    // 1. Connect to MQTT broker
-    // 2. Publish device discovery configuration
-    // 3. Start publishing device state periodically
     HA::initialize(device);
+
+    //Serial.println("Device discovery payload:\n\n" + device->serializeToJson());
+
+    delete device;
 
     Serial.println("Home Assistant integration initialized!");
     Serial.println("Check Home Assistant -> Settings -> Devices & services for your new device.");

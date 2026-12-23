@@ -7,6 +7,8 @@
 #include "Sensor.h"
 #include "BinarySensor.h"
 #include "Climate.h"
+#include "AlarmControlPanel.h"
+#include "Switch.h"
 #include "Event.h"
 #include "EntityCategory.h"
 #include "DeviceClass.h"

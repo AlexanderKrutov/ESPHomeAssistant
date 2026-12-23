@@ -85,7 +85,7 @@ namespace HA {
 
         // Serialize event types as JSON array if configured
         if (!_eventTypes.empty()) {
-            JsonArray eventTypes = obj.createNestedArray("event_types");
+            JsonArray eventTypes = obj["event_types"].to<JsonArray>();
             for (const auto& eventType : _eventTypes) {
                 eventTypes.add(eventType);
             }

@@ -1,6 +1,7 @@
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
+#include <functional>
 
 #include "ESPHomeAssistant.h"
 
@@ -23,18 +24,23 @@ namespace {
     // Home Assistant online status topic
     String _haOnlineTopic = "homeassistant/status";
 
-    // Device to be registered (initialized to nullptr for safety)
-    HA::Device* _device = nullptr;
+    bool                _initialized = false;
+    String              _deviceId;
+    String              _discoveryTopic;
+    String              _availabilityTopic;
+    String              _statusTopic;
+    String              _discoveryPayload;
+    std::function<String()> _stateProvider;
 
-    // Logger callback (nullptr means use Serial)
     HA::LogCallback _logCallback = nullptr;
 
-    // Topic subscription and payload structures
+    // Topic subscription
     struct TopicSubscription {
         String topic;
         void (*handler)(String message);
     };
 
+    // Topic payload
     struct TopicPayload {
         String topic;
         String message;
@@ -44,27 +50,17 @@ namespace {
     std::vector<TopicSubscription> _subscriptions;
     std::vector<TopicPayload> _payloads;
 
-    // Mutex for thread-safe access to subscriptions and payloads
-    portMUX_TYPE _mux = portMUX_INITIALIZER_UNLOCKED;
+    // Thread-safe access to subscriptions and payloads
+    SemaphoreHandle_t _payloadMutex = nullptr;
+    SemaphoreHandle_t _subscriptionMutex = nullptr;
+    SemaphoreHandle_t _mqttMutex = nullptr;
 
-    /**
-     * @brief Enter critical section for thread-safe operations.
-     */
-    void enterCritical() {
-        portENTER_CRITICAL(&_mux);
+    void ensureMutexes() {
+        if (_payloadMutex == nullptr)      _payloadMutex      = xSemaphoreCreateMutex();
+        if (_subscriptionMutex == nullptr) _subscriptionMutex = xSemaphoreCreateMutex();
+        if (_mqttMutex == nullptr)         _mqttMutex         = xSemaphoreCreateRecursiveMutex();
     }
 
-    /**
-     * @brief Exit critical section.
-     */
-    void exitCritical() {
-        portEXIT_CRITICAL(&_mux);
-    }
-
-    /**
-     * @brief Log a message using custom callback or Serial.
-     * @param message Message to log.
-     */
     void log(const String& message) {
         if (_logCallback != nullptr) {
             _logCallback(message);
@@ -78,28 +74,22 @@ namespace {
      * @note Sends device config, availability topic, and component discovery payloads.
      */
     void mqttHomeAssistantDiscovery() {
-        if (!_mqtt.connected()) {
-            _homeAssistantIsConnected = false;
-            return;
-        }
-
-        if (_device == nullptr) {
+        if (!_initialized) {
             log("ERROR - Device not initialized, skipping discovery.");
             return;
         }
 
-        String strPayload = _device->serializeToJson();
-
-        // Send device discovery message
-        _mqtt.publish(_device->getDiscoveryTopic().c_str(), strPayload.c_str(), true);
-
-        // Send device online availability message
-        _mqtt.publish(_device->getAvailabilityTopic().c_str(), "online", true);
-
-        log("Home Assistant discovery message has been sent.");
-
-        // Reset timestamp to allow immediate state update
-        _mqttLastUpdatedTimestamp = 0;
+        if (xSemaphoreTakeRecursive(_mqttMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
+            if (_mqtt.connected()) {
+                _mqtt.publish(_discoveryTopic.c_str(), _discoveryPayload.c_str(), true);
+                _mqtt.publish(_availabilityTopic.c_str(), "online", true);
+                log("Home Assistant discovery message has been sent.");
+                _mqttLastUpdatedTimestamp = 0;
+            } else {
+                _homeAssistantIsConnected = false;
+            }
+            xSemaphoreGiveRecursive(_mqttMutex);
+        }
     }
 
     /**
@@ -123,14 +113,21 @@ namespace {
             return;
         }
 
-        // Dispatch to custom topic subscriptions (thread-safe)
-        enterCritical();
-        for (auto& sub : _subscriptions) {
-            if (sub.topic == topicName && sub.handler != nullptr) {
+        std::vector<TopicSubscription> localSubs;
+        if (xSemaphoreTake(_subscriptionMutex, pdMS_TO_TICKS(10)) == pdTRUE) {
+            for (const auto& sub : _subscriptions) {
+                if (sub.topic == topicName) {
+                    localSubs.push_back(sub);
+                }
+            }
+            xSemaphoreGive(_subscriptionMutex);
+        }
+
+        for (const auto& sub : localSubs) {
+            if (sub.handler != nullptr) {
                 sub.handler(message);
             }
         }
-        exitCritical();
     }
 
     /**
@@ -138,29 +135,32 @@ namespace {
      * @note Publishes queued payloads and device state at configured interval.
      */
     void mqttProcess() {
-        if (_device == nullptr) {
+        if (!_initialized) {
             return;
         }
 
-        // Publish all queued messages (thread-safe)
-        bool flag = false;
-        enterCritical();
-        for (const auto& item : _payloads) {
-            _mqtt.publish(item.topic.c_str(), item.message.c_str());
-            flag = true;
+        std::vector<TopicPayload> localPayloads;
+        if (xSemaphoreTake(_payloadMutex, pdMS_TO_TICKS(10)) == pdTRUE) {
+            localPayloads.swap(_payloads);
+            xSemaphoreGive(_payloadMutex);
         }
-        _payloads.clear();
-        exitCritical();
 
-        // Publish device state at configured interval
-        unsigned long now = millis();
-        if (now - _mqttLastUpdatedTimestamp > _mqttReportPeriod * 1000 || flag) {
-            auto stateProvider = _device->getStateProvider();
-            if (stateProvider != nullptr) {
-                String strPayload = stateProvider();
-                _mqtt.publish(_device->getStatusTopic().c_str(), strPayload.c_str());
+        bool flag = !localPayloads.empty();
+
+        if (xSemaphoreTakeRecursive(_mqttMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
+            for (const auto& item : localPayloads) {
+                _mqtt.publish(item.topic.c_str(), item.message.c_str());
             }
-            _mqttLastUpdatedTimestamp = millis();
+
+            unsigned long now = millis();
+            if (now - _mqttLastUpdatedTimestamp > _mqttReportPeriod * 1000 || flag) {
+                if (_stateProvider) {
+                    String strPayload = _stateProvider();
+                    _mqtt.publish(_statusTopic.c_str(), strPayload.c_str());
+                }
+                _mqttLastUpdatedTimestamp = millis();
+            }
+            xSemaphoreGiveRecursive(_mqttMutex);
         }
     }
 
@@ -169,41 +169,57 @@ namespace {
      * @note Retries up to 4 times with connection attempts.
      */
     void mqttReconnect() {
-        if (_device == nullptr) {
+        if (!_initialized) {
             log("ERROR - Device not initialized, skipping reconnect.");
             return;
         }
 
         int mqttCounterConn = 0;
 
-        // Retry connection up to 4 times
-        while (!_mqtt.connected() && (mqttCounterConn++ < 4) && _mqttServer != "") {
-            log("Connecting to MQTT on " + _mqttServer + "...");
+        while (mqttCounterConn++ < 4 && _mqttServer != "") {
+            if (xSemaphoreTakeRecursive(_mqttMutex, pdMS_TO_TICKS(100)) != pdTRUE) {
+                return;
+            }
 
-            // Attempt MQTT connection with last will message
-            if (_mqtt.connect(_device->getDeviceId().c_str(), _mqttUser.c_str(), _mqttPassword.c_str(), _device->getAvailabilityTopic().c_str(), 1, true, "offline")) {
+            bool connected = _mqtt.connected();
+            if (!connected) {
+                log("Connecting to MQTT on " + _mqttServer + "...");
+                connected = _mqtt.connect(
+                    _deviceId.c_str(),
+                    _mqttUser.c_str(),
+                    _mqttPassword.c_str(),
+                    _availabilityTopic.c_str(),
+                    1, true, "offline"
+                );
+                if (!connected) {
+                    _homeAssistantIsConnected = false;
+                    log("Connection to MQTT failed, result code = " + String(_mqtt.state()));
+                }
+            }
+            xSemaphoreGiveRecursive(_mqttMutex);
+
+            if (connected) {
                 log("Connected to MQTT on " + _mqttServer);
 
-                // Publish discovery messages for all components
                 mqttHomeAssistantDiscovery();
 
-                // Subscribe to Home Assistant online status topic
-                _mqtt.subscribe(_haOnlineTopic.c_str());
-
-                // Restore custom subscriptions (thread-safe)
-                enterCritical();
-                for (auto& sub : _subscriptions) {
-                    _mqtt.subscribe(sub.topic.c_str());
+                std::vector<TopicSubscription> localSubs;
+                if (xSemaphoreTake(_subscriptionMutex, pdMS_TO_TICKS(10)) == pdTRUE) {
+                    localSubs = _subscriptions;
+                    xSemaphoreGive(_subscriptionMutex);
                 }
-                exitCritical();
 
-                // Publish availability message
-                _mqtt.publish(_device->getAvailabilityTopic().c_str(), "online", true);
-                _mqttLastUpdatedTimestamp = 0;
-                _homeAssistantIsConnected = true;
-            } else {
-                _homeAssistantIsConnected = false;
-                log("Connection to MQTT failed, result code = " + String(_mqtt.state()));
+                if (xSemaphoreTakeRecursive(_mqttMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
+                    _mqtt.subscribe(_haOnlineTopic.c_str());
+                    for (const auto& sub : localSubs) {
+                        _mqtt.subscribe(sub.topic.c_str());
+                    }
+                    _mqtt.publish(_availabilityTopic.c_str(), "online", true);
+                    _mqttLastUpdatedTimestamp = 0;
+                    _homeAssistantIsConnected = true;
+                    xSemaphoreGiveRecursive(_mqttMutex);
+                }
+                return;
             }
         }
     }
@@ -213,7 +229,6 @@ namespace {
 namespace HA {
 
     void setConnection(String server, int port, String user, String password, int reportPeriod) {
-        // Store MQTT connection parameters
         _mqttServer = server;
         _mqttPort = port;
         _mqttUser = user;
@@ -222,51 +237,81 @@ namespace HA {
     }
 
     void setLogger(LogCallback callback) {
-        // Set custom logging callback (nullptr uses Serial)
         _logCallback = callback;
     }
 
     void initialize(Device* device) {
-        // Configure and initialize MQTT client
+        ensureMutexes();
+
+        if (device != nullptr) {
+            _deviceId          = device->getDeviceId();
+            _discoveryTopic    = device->getDiscoveryTopic();
+            _availabilityTopic = device->getAvailabilityTopic();
+            _statusTopic       = device->getStatusTopic();
+            _discoveryPayload  = device->serializeToJson();
+            _stateProvider     = device->getStateProvider();
+        } else {
+            _deviceId          = "";
+            _discoveryTopic    = "";
+            _availabilityTopic = "";
+            _statusTopic       = "";
+            _discoveryPayload  = "";
+            _stateProvider     = nullptr;
+        }
+
         _mqtt.setClient(_wifiClient);
         _mqtt.setServer(_mqttServer.c_str(), _mqttPort);
         _mqtt.setCallback(mqttReceiverCallback);
         _mqtt.setBufferSize(4096);
         _mqtt.setKeepAlive(2 * _mqttReportPeriod);
 
-        // Store device pointer for discovery and state publishing
-        _device = device;
+        _initialized = (device != nullptr);
     }
 
     void subscribeToTopic(String topic, void (*messageHandler)(String message)) {
-        // Add subscription (thread-safe)
-        enterCritical();
-        _subscriptions.push_back({topic, messageHandler});
-        exitCritical();
+        ensureMutexes();
 
-        // Subscribe immediately if already connected
-        if (_mqtt.connected()) {
-            _mqtt.subscribe(topic.c_str());
+        if (xSemaphoreTake(_subscriptionMutex, pdMS_TO_TICKS(10)) == pdTRUE) {
+            _subscriptions.push_back({topic, messageHandler});
+            xSemaphoreGive(_subscriptionMutex);
+        }
+
+        if (xSemaphoreTakeRecursive(_mqttMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
+            if (_mqtt.connected()) {
+                _mqtt.subscribe(topic.c_str());
+            }
+            xSemaphoreGiveRecursive(_mqttMutex);
         }
     }
 
     void sendToTopic(String topic, String message) {
-        // Queue message for publishing (thread-safe)
-        enterCritical();
-        _payloads.push_back({topic, message});
-        exitCritical();
+        ensureMutexes();
+
+        if (xSemaphoreTake(_payloadMutex, pdMS_TO_TICKS(10)) == pdTRUE) {
+            _payloads.push_back({topic, message});
+            xSemaphoreGive(_payloadMutex);
+        }
     }
 
     bool loop() {
-        // Update connection state
-        _homeAssistantIsConnected = _mqtt.connected();
+        ensureMutexes();
 
-        if (_homeAssistantIsConnected) {
-            // Process incoming messages and publish state
-            _mqtt.loop();
+        bool connected;
+        if (xSemaphoreTakeRecursive(_mqttMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
+            connected = _mqtt.connected();
+            if (connected) {
+                _mqtt.loop();
+            }
+            xSemaphoreGiveRecursive(_mqttMutex);
+        } else {
+            connected = false;
+        }
+
+        _homeAssistantIsConnected = connected;
+
+        if (connected) {
             mqttProcess();
         } else {
-            // Attempt to reconnect
             mqttReconnect();
         }
 
