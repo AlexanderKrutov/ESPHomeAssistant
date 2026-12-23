@@ -31,6 +31,7 @@ namespace {
     String              _statusTopic;
     String              _discoveryPayload;
     std::function<String()> _stateProvider;
+    HA::Device*         _currentDevice = nullptr;
 
     HA::LogCallback _logCallback = nullptr;
 
@@ -48,11 +49,30 @@ namespace {
     SemaphoreHandle_t _payloadMutex = nullptr;
     SemaphoreHandle_t _subscriptionMutex = nullptr;
     SemaphoreHandle_t _mqttMutex = nullptr;
+    bool _mutexesCreated = false;
 
     void ensureMutexes() {
+        if (_mutexesCreated) return;
         if (_payloadMutex == nullptr)      _payloadMutex      = xSemaphoreCreateMutex();
         if (_subscriptionMutex == nullptr) _subscriptionMutex = xSemaphoreCreateMutex();
         if (_mqttMutex == nullptr)         _mqttMutex         = xSemaphoreCreateRecursiveMutex();
+        _mutexesCreated = true;
+    }
+
+    void cleanupMutexes() {
+        if (_payloadMutex != nullptr) {
+            vSemaphoreDelete(_payloadMutex);
+            _payloadMutex = nullptr;
+        }
+        if (_subscriptionMutex != nullptr) {
+            vSemaphoreDelete(_subscriptionMutex);
+            _subscriptionMutex = nullptr;
+        }
+        if (_mqttMutex != nullptr) {
+            vSemaphoreDelete(_mqttMutex);
+            _mqttMutex = nullptr;
+        }
+        _mutexesCreated = false;
     }
 
     void log(const String& message) {
@@ -94,6 +114,9 @@ namespace {
      * @note Handles Home Assistant online status and custom subscriptions.
      */
     void mqttReceiverCallback(char* topic, byte* inFrame, unsigned int length) {
+        // Ensure mutexes are created before using them
+        ensureMutexes();
+
         String message((char*)inFrame, length);
         String topicName = String(topic);
 
@@ -244,6 +267,7 @@ namespace HA {
             _statusTopic       = device->getStatusTopic();
             _discoveryPayload  = device->serializeToJson();
             _stateProvider     = device->getStateProvider();
+            _currentDevice     = device;
 
             // Collect command topic subscriptions from all components
             for (auto* comp : device->getComponents()) {
@@ -259,6 +283,7 @@ namespace HA {
             _statusTopic       = "";
             _discoveryPayload  = "";
             _stateProvider     = nullptr;
+            _currentDevice     = nullptr;
         }
 
         _mqtt.setClient(_wifiClient);
@@ -302,6 +327,48 @@ namespace HA {
         }
 
         return _homeAssistantIsConnected;
+    }
+
+    void cleanup() {
+        // Reset owner pointers on all components to allow re-initialization
+        if (_currentDevice != nullptr) {
+            for (auto* comp : _currentDevice->getComponents()) {
+                comp->resetOwner();
+            }
+        }
+
+        // Unsubscribe from all topics
+        std::vector<HA::TopicSubscription> localSubs;
+        if (xSemaphoreTake(_subscriptionMutex, pdMS_TO_TICKS(10)) == pdTRUE) {
+            localSubs = _subscriptions;
+            _subscriptions.clear();
+            xSemaphoreGive(_subscriptionMutex);
+        }
+
+        // Disconnect MQTT
+        if (xSemaphoreTakeRecursive(_mqttMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
+            if (_mqtt.connected()) {
+                _mqtt.publish(_availabilityTopic.c_str(), "offline", true);
+                _mqtt.disconnect();
+            }
+            xSemaphoreGiveRecursive(_mqttMutex);
+        }
+
+        // Clear all state
+        _initialized = false;
+        _homeAssistantIsConnected = false;
+        _payloads.clear();
+        _subscriptions.clear();
+        _deviceId = "";
+        _discoveryTopic = "";
+        _availabilityTopic = "";
+        _statusTopic = "";
+        _discoveryPayload = "";
+        _stateProvider = nullptr;
+        _currentDevice = nullptr;
+
+        // Delete mutexes to free memory
+        cleanupMutexes();
     }
 
 } // namespace HA

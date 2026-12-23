@@ -52,7 +52,7 @@ namespace HA {
     }
 
     void Sensor::addToDevice(Device* device) {
-        device->addComponent(*this);
+        device->addComponent(this);
     }
 
     void Sensor::serializeToJson(Device* device, JsonObject obj) {

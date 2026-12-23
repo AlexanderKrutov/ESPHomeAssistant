@@ -10,6 +10,7 @@
 #include "AlarmControlPanel.h"
 #include "Switch.h"
 #include "Event.h"
+#include "TagScanner.h"
 #include "EntityCategory.h"
 #include "DeviceClass.h"
 #include "TopicSubscription.h"
@@ -59,5 +60,12 @@ namespace HA {
      * @note Handles MQTT reconnection, state publishing, and message processing.
      */
     bool loop();
+
+    /**
+     * @brief Clean up resources (mutexes, subscriptions, payloads).
+     * @note Call this when the library is no longer needed to free allocated resources.
+     *       This prevents memory leaks on watchdog resets or re-initialization.
+     */
+    void cleanup();
 
 }

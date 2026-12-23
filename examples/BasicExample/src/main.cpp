@@ -204,6 +204,10 @@ void setup() {
         ->setCommandTopic("home/" + deviceId + "/commands/switch", onSwitchStateChanged)
         ->setIcon("mdi:human-greeting-proximity")
         ->addToDevice(device);
+
+    HA::TagScanner::create("tag_" + id, "RFID Scanner")
+        ->setTopic("home/" + deviceId + "/tags")
+        ->addToDevice(device);
     
     // Initialize Home Assistant integration
     HA::initialize(device);

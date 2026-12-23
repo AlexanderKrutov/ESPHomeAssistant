@@ -133,7 +133,7 @@ namespace HA {
      * @brief Add this climate entity to a Home Assistant device.
      */
     void Climate::addToDevice(Device* device) {
-        device->addComponent(*this);
+        device->addComponent(this);
     }
 
     /**

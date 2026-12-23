@@ -15,7 +15,7 @@ namespace HA {
     }
 
     void Component::addToDevice(Device* device) {
-        device->addComponent(*this);
+        device->addComponent(this);
     }
 
     void Component::setCommandTopic(const String& topic, void (*handler)(String message)) {

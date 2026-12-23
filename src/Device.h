@@ -25,7 +25,7 @@ namespace HA {
         static Device* create(const String& id, const String& name);
 
         /**
-         * @brief Destructor for Device - cleans up owned components.
+         * @brief Destructor for Device - clears component list.
          */
         ~Device();
 
@@ -137,10 +137,12 @@ namespace HA {
 
         /**
          * @brief Add a component (Sensor, BinarySensor, etc.) to this device.
-         * @param component Reference to the Component to add.
+         * @param component Pointer to the Component to add.
          * @return Pointer to this Device for chaining.
+         * @note The Device does NOT take ownership of the component.
+         * @note Adding the same component to multiple devices is not allowed — subsequent calls are ignored.
          */
-        Device* addComponent(Component& component);
+        Device* addComponent(Component* component);
 
         /**
          * @brief Get all registered components.

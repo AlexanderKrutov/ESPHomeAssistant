@@ -60,7 +60,7 @@ namespace HA {
      * @brief Add this event entity to a Home Assistant device.
      */
     void Event::addToDevice(Device* device) {
-        device->addComponent(*this);
+        device->addComponent(this);
     }
 
     /**

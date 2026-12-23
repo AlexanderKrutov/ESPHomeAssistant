@@ -39,6 +39,18 @@ namespace HA {
         void addToDevice(Device* device);
 
         /**
+         * @brief Get the device that owns this component.
+         * @return Pointer to the owning Device, or nullptr if not owned.
+         */
+        Device* getOwner() const { return _owner; }
+
+        /**
+         * @brief Reset the owner pointer to nullptr.
+         * @note Used during library cleanup to allow re-initialization.
+         */
+        void resetOwner() { _owner = nullptr; }
+
+        /**
          * @brief Register a command topic subscription for this component.
          * @param topic MQTT topic to subscribe to.
          * @param handler Callback function invoked when a message is received.
@@ -57,6 +69,7 @@ namespace HA {
         String _type;           // Component type (e.g., "sensor", "binary_sensor")
         String _uniqueId;       // Unique identifier for Home Assistant
         String _name;           // Human-readable name
+        Device* _owner = nullptr;  // Device that owns this component
 
         /**
          * @brief Serialize base properties to JSON object.

@@ -42,7 +42,7 @@ namespace HA {
     }
 
     void BinarySensor::addToDevice(Device* device) {
-        device->addComponent(*this);
+        device->addComponent(this);
     }
 
     void BinarySensor::serializeToJson(Device* device, JsonObject obj) {

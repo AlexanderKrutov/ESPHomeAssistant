@@ -69,7 +69,7 @@ namespace HA {
     }
 
     void Switch::addToDevice(Device* device) {
-        device->addComponent(*this);
+        device->addComponent(this);
     }
 
     void Switch::serializeToJson(Device* device, JsonObject obj) {

@@ -123,7 +123,7 @@ namespace HA {
      * @brief Add this alarm panel entity to a Home Assistant device.
      */
     void AlarmControlPanel::addToDevice(Device* device) {
-        device->addComponent(*this);
+        device->addComponent(this);
     }
 
     /**
@@ -191,10 +191,10 @@ namespace HA {
             obj["code"] = _code;
         }
         if (!_codeArmRequired) {
-            obj["code_arm_required"] = true;
+            obj["code_arm_required"] = false;
         }
         if (!_codeDisarmRequired) {
-            obj["code_disarm_required"] = true;
+            obj["code_disarm_required"] = false;
         }
 
         // Supported modes as JSON array

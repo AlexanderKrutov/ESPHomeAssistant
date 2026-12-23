@@ -26,10 +26,6 @@ namespace HA {
     }
 
     Device::~Device() {
-        // Free all owned components
-        for (auto* comp : _components) {
-            delete comp;
-        }
         _components.clear();
     }
 
@@ -83,8 +79,14 @@ namespace HA {
         return this;
     }
 
-    Device* Device::addComponent(Component& component) {
-        _components.push_back(&component);
+    Device* Device::addComponent(Component* component) {
+        // If component is already added to a device, do nothing
+        if (component->getOwner() != nullptr) {
+            return this;
+        }
+
+        _components.push_back(component);
+        component->_owner = this;
         return this;
     }
 
