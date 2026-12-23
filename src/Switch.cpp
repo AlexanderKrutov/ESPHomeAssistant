@@ -32,8 +32,9 @@ namespace HA {
         return this;
     }
 
-    Switch* Switch::setCommandTopic(const String& topic) {
+    Switch* Switch::setCommandTopic(const String& topic, void (*handler)(String message)) {
         _commandTopic = topic;
+        Component::setCommandTopic(topic, handler);
         return this;
     }
 

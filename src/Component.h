@@ -1,7 +1,10 @@
 #pragma once
 
 #include <ArduinoJson.h>
+#include <vector>
+
 #include "Device.h"
+#include "TopicSubscription.h"
 
 namespace HA {
 
@@ -34,7 +37,22 @@ namespace HA {
          * @param device Pointer to the Device to add this component to.
          */
         void addToDevice(Device* device);
-    
+
+        /**
+         * @brief Register a command topic subscription for this component.
+         * @param topic MQTT topic to subscribe to.
+         * @param handler Callback function invoked when a message is received.
+         * @return Pointer to this for method chaining.
+         * @note Subscriptions are collected during initialization and registered with MQTT.
+         */
+        void setCommandTopic(const String& topic, void (*handler)(String message));
+
+        /**
+         * @brief Get registered command topic subscriptions.
+         * @return Vector of topic subscription structures.
+         */
+        const std::vector<TopicSubscription>& getCommandSubscriptions() const { return _commandSubscriptions; }
+
     protected:
         String _type;           // Component type (e.g., "sensor", "binary_sensor")
         String _uniqueId;       // Unique identifier for Home Assistant
@@ -49,6 +67,8 @@ namespace HA {
     private:
         // Pure virtual method for component-specific serialization
         virtual void serializeToJson(Device* device, JsonObject obj) = 0;
+
+        std::vector<TopicSubscription> _commandSubscriptions;
 
         friend class Device;
     };

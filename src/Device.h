@@ -142,6 +142,12 @@ namespace HA {
          */
         Device* addComponent(Component& component);
 
+        /**
+         * @brief Get all registered components.
+         * @return Vector of component pointers.
+         */
+        const std::vector<Component*>& getComponents() const { return _components; }
+
     private:
         /**
          * @brief Private constructor - use Device::create() factory method instead.

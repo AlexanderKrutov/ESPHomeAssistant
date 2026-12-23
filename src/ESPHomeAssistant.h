@@ -12,6 +12,7 @@
 #include "Event.h"
 #include "EntityCategory.h"
 #include "DeviceClass.h"
+#include "TopicSubscription.h"
 
 namespace HA {
 
@@ -44,13 +45,6 @@ namespace HA {
      * @note Must be called after configuring connection and adding components.
      */
     void initialize(Device* device);
-
-    /**
-     * @brief Subscribe to an MQTT topic for receiving messages.
-     * @param topic MQTT topic to subscribe to.
-     * @param messageHandler Callback function invoked when a message is received.
-     */
-    void subscribeToTopic(String topic, void (*messageHandler)(String message));
 
     /**
      * @brief Send a message to an MQTT topic.

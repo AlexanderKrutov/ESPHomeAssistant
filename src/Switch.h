@@ -26,7 +26,7 @@ namespace HA {
         Switch* setStateTopic(const String& topic);
         Switch* setValueTemplate(const String& templateStr);
 
-        Switch* setCommandTopic(const String& topic);
+        Switch* setCommandTopic(const String& topic, void (*handler)(String message) = nullptr);
 
         Switch* setPayloadOn(const String& payload);
         Switch* setPayloadOff(const String& payload);

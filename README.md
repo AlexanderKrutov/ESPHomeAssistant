@@ -85,7 +85,6 @@ void loop() {
 | `HA::setConnection(server, port, user, password, reportPeriod)` | Set MQTT broker connection parameters |
 | `HA::setLogger(callback)` | Set custom logging callback (nullptr = Serial) |
 | `HA::initialize(device)` | Initialize the Home Assistant integration |
-| `HA::subscribeToTopic(topic, handler)` | Subscribe to an MQTT topic |
 | `HA::sendToTopic(topic, message)` | Publish a message to an MQTT topic |
 | `HA::loop()` | Main loop - call periodically, returns MQTT connection status |
 
@@ -198,15 +197,50 @@ auto device = HA::Device::create("device_001", "My Device")
 
 ### MQTT Subscribe/Subscribe
 
+Command topics with handlers are configured directly on the component that uses them:
+
 ```cpp
-void onMessageReceived(String message) {
-    Serial.println(message);
-    // Process command...
+// Climate entity with command topics and handlers
+HA::Climate::create("climate_001", "Thermostat")
+    ->setMinTemp(15)
+    ->setMaxTemp(30)
+    ->setTempStep(0.5)
+    ->setTempUnit("C")
+    ->setSupportedModes({"off", "heat", "cool", "auto"})
+    ->setCurrentTemperatureTopic("sensors/current_temp")
+    ->setTargetTemperatureTopic("sensors/target_temp")
+    ->setModeCommandTopic("climate/commands/mode", onModeChanged)
+    ->setTargetTemperatureCommandTopic("climate/commands/temp", onTempChanged)
+    ->addToDevice(device);
+
+// Alarm panel with command topic and handler
+HA::AlarmControlPanel::create("alarm_001", "Alarm")
+    ->setCode("1234")
+    ->setCommandTopic("alarm/commands", onAlarmCommand)
+    ->addToDevice(device);
+
+// Switch with command topic and handler
+HA::Switch::create("switch_001", "My Switch")
+    ->setCommandTopic("switch/commands", onSwitchCommand)
+    ->addToDevice(device);
+
+// Callback handlers
+void onModeChanged(String mode) {
+    Serial.println("Mode changed: " + mode);
 }
 
-// Subscribe to topic
-HA::subscribeToTopic("device/commands", onMessageReceived);
+void onTempChanged(String temperature) {
+    Serial.println("Temp changed: " + temperature);
+}
 
+void onAlarmCommand(String command) {
+    Serial.println("Alarm command: " + command);
+}
+```
+
+For generic MQTT topics (not tied to a component), use `sendToTopic()` to publish:
+
+```cpp
 // Send message
 HA::sendToTopic("device/status", "online");
 ```

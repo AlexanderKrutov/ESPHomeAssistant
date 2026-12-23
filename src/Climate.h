@@ -110,16 +110,18 @@ namespace HA {
         /**
          * @brief Set the MQTT topic for sending mode commands.
          * @param topic MQTT topic to publish mode change commands.
+         * @param handler Callback function invoked when a message is received on this topic.
          * @return Pointer to this for method chaining.
          */
-        Climate* setModeCommandTopic(const String& topic);
+        Climate* setModeCommandTopic(const String& topic, void (*handler)(String message) = nullptr);
 
         /**
          * @brief Set the MQTT topic for sending target temperature commands.
          * @param topic MQTT topic to publish target temperature change commands.
+         * @param handler Callback function invoked when a message is received on this topic.
          * @return Pointer to this for method chaining.
          */
-        Climate* setTargetTemperatureCommandTopic(const String& topic);
+        Climate* setTargetTemperatureCommandTopic(const String& topic, void (*handler)(String message) = nullptr);
 
         /**
          * @brief Set the list of supported climate modes.

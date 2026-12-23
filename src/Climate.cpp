@@ -104,16 +104,18 @@ namespace HA {
     /**
      * @brief Set the MQTT topic for sending mode commands.
      */
-    Climate* Climate::setModeCommandTopic(const String& topic) {
+    Climate* Climate::setModeCommandTopic(const String& topic, void (*handler)(String message)) {
         _modeCommandTopic = topic;
+        Component::setCommandTopic(topic, handler);
         return this;
     }
 
     /**
      * @brief Set the MQTT topic for sending target temperature commands.
      */
-    Climate* Climate::setTargetTemperatureCommandTopic(const String& topic) {
+    Climate* Climate::setTargetTemperatureCommandTopic(const String& topic, void (*handler)(String message)) {
         _targetTemperatureCommandTopic = topic;
+        Component::setCommandTopic(topic, handler);
         return this;
     }
 

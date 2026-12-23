@@ -18,4 +18,8 @@ namespace HA {
         device->addComponent(*this);
     }
 
+    void Component::setCommandTopic(const String& topic, void (*handler)(String message)) {
+        _commandSubscriptions.push_back({topic, handler});
+    }
+
 }

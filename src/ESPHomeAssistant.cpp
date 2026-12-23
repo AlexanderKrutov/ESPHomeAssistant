@@ -34,12 +34,6 @@ namespace {
 
     HA::LogCallback _logCallback = nullptr;
 
-    // Topic subscription
-    struct TopicSubscription {
-        String topic;
-        void (*handler)(String message);
-    };
-
     // Topic payload
     struct TopicPayload {
         String topic;
@@ -47,7 +41,7 @@ namespace {
     };
 
     // Topic subscriptions and pending payloads (protected by mutex)
-    std::vector<TopicSubscription> _subscriptions;
+    std::vector<HA::TopicSubscription> _subscriptions;
     std::vector<TopicPayload> _payloads;
 
     // Thread-safe access to subscriptions and payloads
@@ -113,7 +107,7 @@ namespace {
             return;
         }
 
-        std::vector<TopicSubscription> localSubs;
+        std::vector<HA::TopicSubscription> localSubs;
         if (xSemaphoreTake(_subscriptionMutex, pdMS_TO_TICKS(10)) == pdTRUE) {
             for (const auto& sub : _subscriptions) {
                 if (sub.topic == topicName) {
@@ -203,7 +197,7 @@ namespace {
 
                 mqttHomeAssistantDiscovery();
 
-                std::vector<TopicSubscription> localSubs;
+                std::vector<HA::TopicSubscription> localSubs;
                 if (xSemaphoreTake(_subscriptionMutex, pdMS_TO_TICKS(10)) == pdTRUE) {
                     localSubs = _subscriptions;
                     xSemaphoreGive(_subscriptionMutex);
@@ -250,6 +244,14 @@ namespace HA {
             _statusTopic       = device->getStatusTopic();
             _discoveryPayload  = device->serializeToJson();
             _stateProvider     = device->getStateProvider();
+
+            // Collect command topic subscriptions from all components
+            for (auto* comp : device->getComponents()) {
+                auto subscriptions = comp->getCommandSubscriptions();
+                for (const auto& sub : subscriptions) {
+                    _subscriptions.push_back(sub);
+                }
+            }
         } else {
             _deviceId          = "";
             _discoveryTopic    = "";
@@ -266,22 +268,6 @@ namespace HA {
         _mqtt.setKeepAlive(2 * _mqttReportPeriod);
 
         _initialized = (device != nullptr);
-    }
-
-    void subscribeToTopic(String topic, void (*messageHandler)(String message)) {
-        ensureMutexes();
-
-        if (xSemaphoreTake(_subscriptionMutex, pdMS_TO_TICKS(10)) == pdTRUE) {
-            _subscriptions.push_back({topic, messageHandler});
-            xSemaphoreGive(_subscriptionMutex);
-        }
-
-        if (xSemaphoreTakeRecursive(_mqttMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
-            if (_mqtt.connected()) {
-                _mqtt.subscribe(topic.c_str());
-            }
-            xSemaphoreGiveRecursive(_mqttMutex);
-        }
     }
 
     void sendToTopic(String topic, String message) {
