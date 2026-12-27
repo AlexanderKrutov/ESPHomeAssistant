@@ -6,6 +6,7 @@
 #include "Component.h"
 #include "Sensor.h"
 #include "BinarySensor.h"
+#include "Button.h"
 #include "Climate.h"
 #include "AlarmControlPanel.h"
 #include "Switch.h"

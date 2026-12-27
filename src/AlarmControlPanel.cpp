@@ -26,14 +26,19 @@ namespace HA {
         return this;
     }
 
-    AlarmControlPanel* AlarmControlPanel::setStateTemplate(const String& templateStr) {
-        _stateTemplate = templateStr;
+    AlarmControlPanel* AlarmControlPanel::setValueTemplate(const String& templateStr) {
+        _valueTemplate = templateStr;
         return this;
     }
 
     AlarmControlPanel* AlarmControlPanel::setCommandTopic(const String& topic, void (*handler)(String message)) {
         _commandTopic = topic;
         Component::setCommandTopic(topic, handler);
+        return this;
+    }
+
+    AlarmControlPanel* AlarmControlPanel::setCommandTemplate(const String& templateStr) {
+        _commandTemplate = templateStr;
         return this;
     }
 
@@ -150,13 +155,17 @@ namespace HA {
         obj["avty_t"] = _availabilityTopic.isEmpty() ? device->getAvailabilityTopic() : _availabilityTopic;
 
         // State template, if defined
-        if (!_stateTemplate.isEmpty()) {
-            obj["stat_tpl"] = _stateTemplate;
+        if (!_valueTemplate.isEmpty()) {
+            obj["val_tpl"] = _valueTemplate;
         }
 
         // Command topic
         if (!_commandTopic.isEmpty()) {
             obj["cmd_t"] = _commandTopic;
+        }
+
+        if (!_commandTemplate.isEmpty()) {
+             obj["cmd_tpl"] = _commandTemplate;
         }
 
         // "disarm" is supported by default.

@@ -46,7 +46,7 @@ namespace HA {
          * @param topic Optional JSON template to extract target temperature value.
          * @return Pointer to this for method chaining.
          */
-        AlarmControlPanel* setStateTemplate(const String& templateStr);
+        AlarmControlPanel* setValueTemplate(const String& templateStr);
 
         /**
          * @brief Set the MQTT topic for sending arm/disarm commands.
@@ -55,6 +55,13 @@ namespace HA {
          * @return Pointer to this for method chaining.
          */
         AlarmControlPanel* setCommandTopic(const String& topic, void (*handler)(String message) = nullptr);
+
+        /**
+         * @brief Set the MQTT template for extracting command.
+         * @param topic Optional JSON template to extract command.
+         * @return Pointer to this for method chaining.
+         */
+        AlarmControlPanel* setCommandTemplate(const String& templateStr);
 
         /**
          * @brief Set the payload value that represents the "disarmed" state.
@@ -190,8 +197,9 @@ namespace HA {
         String _availabilityTopic;
         String _stateTopic;
         String _commandTopic;
+        String _commandTemplate;
 
-        String _stateTemplate;
+        String _valueTemplate;
 
         String _payloadDisarm = "DISARMED";
         String _payloadArmHome = "ARMED_HOME";

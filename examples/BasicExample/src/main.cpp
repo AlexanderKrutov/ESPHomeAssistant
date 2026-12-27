@@ -131,7 +131,7 @@ void setup() {
     Serial.println("=== ESPHomeAssistant Basic Example ===");
     
     // Connect to WiFi
-    connectWiFi();
+    //connectWiFi();
     
     // Get unique device ID from MAC address
     String id = WiFi.macAddress();
@@ -170,7 +170,7 @@ void setup() {
     
     // Add Pressure Sensor
     HA::Sensor::create("pressure_" + id, "Atm. pressure")
-        ->setDeviceClass(HA::DeviceClass::AtmosphericPressure)
+        ->setDeviceClass(HA::DeviceClass::Pressure)
         ->setUnitOfMeasure("hPa")
         ->setSuggestedDisplayPrecision(1)
         ->setValueTemplate("{{ value_json.pressure | is_defined }}")
@@ -195,7 +195,7 @@ void setup() {
     HA::AlarmControlPanel::create("alarm_panel_" + id, "Alarm panel")
         ->setCode("1234")
         ->setSupportedModes({"arm_away"})
-        ->setStateTemplate("{{ value_json.alarm_state }}")
+        ->setValueTemplate("{{ value_json.alarm_state }}")
         ->setCommandTopic("home/" + deviceId + "/commands/alarm", onAlarmStateChanged)
         ->addToDevice(device);
 
@@ -212,7 +212,7 @@ void setup() {
     // Initialize Home Assistant integration
     HA::initialize(device);
 
-    //Serial.println("Device discovery payload:\n\n" + device->serializeToJson());
+    Serial.println("Device discovery payload:\n\n" + device->serializeToJson());
 
     delete device;
 
