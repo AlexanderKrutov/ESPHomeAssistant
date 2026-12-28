@@ -140,9 +140,22 @@ namespace {
             xSemaphoreGive(_subscriptionMutex);
         }
 
+        bool flag = false;
+
         for (const auto& sub : localSubs) {
             if (sub.handler != nullptr) {
                 sub.handler(message);
+                flag = true;
+            }
+        }
+
+        // need to update state
+        if (flag && _stateProvider) {
+            if (xSemaphoreTakeRecursive(_mqttMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
+                String strPayload = _stateProvider();
+                _mqtt.publish(_statusTopic.c_str(), strPayload.c_str());
+                _mqttLastUpdatedTimestamp = millis();
+                xSemaphoreGiveRecursive(_mqttMutex);
             }
         }
     }
