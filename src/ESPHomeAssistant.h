@@ -10,6 +10,7 @@
 #include "Climate.h"
 #include "AlarmControlPanel.h"
 #include "Switch.h"
+#include "Siren.h"
 #include "Event.h"
 #include "TagScanner.h"
 #include "EntityCategory.h"
