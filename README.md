@@ -169,59 +169,67 @@ HA::Climate::create("climate_001", "Thermostat")
     ->setSupportedModes({"off", "heat", "cool", "auto"})
     ->setCurrentTemperatureTopic("sensors/current_temp")
     ->setTargetTemperatureTopic("sensors/target_temp")
-    ->setModeCommandTopic("climate/commands/mode")
-    ->setTargetTemperatureCommandTopic("climate/commands/temp")
+    ->setModeCommandHandler(onModeChanged)
+    ->setTargetTemperatureCommandHandler(onTempChanged)
     ->addToDevice(device);
 ```
 
-### Device State Provider
+### Button
 
 ```cpp
-// Custom state provider function
-String onDeviceStateRequested() {
-    JsonDocument doc;
-    
-    doc["temperature"] = String(getTemperature(), 1);
-    doc["humidity"] = String(getHumidity(), 0);
-    doc["battery"] = isLowBattery() ? "ON" : "OFF";
-    
-    String payload;
-    serializeJson(doc, payload);
-    return payload;
-}
-
-// Register state provider
-auto device = HA::Device::create("device_001", "My Device")
-    ->setStateProvider(onDeviceStateRequested);
+// Reboot button
+HA::Button::create("reboot_001", "Reboot")
+    ->setDeviceClass("reboot")
+    ->setIcon("mdi:restart")
+    ->addToDevice(device);
 ```
 
-### MQTT Subscribe/Subscribe
-
-Command topics with handlers are configured directly on the component that uses them:
+### Alarm Control Panel
 
 ```cpp
-// Climate entity with command topics and handlers
+// Security alarm panel
+HA::AlarmControlPanel::create("alarm_001", "Alarm")
+    ->setCode("1234")
+    ->setSupportedModes({"arm_home", "arm_away", "arm_night"})
+    ->setCommandHandler(onAlarmCommand)
+    ->addToDevice(device);
+```
+
+### Switch
+
+```cpp
+// Relay switch
+HA::Switch::create("switch_001", "Relay")
+    ->setIcon("mdi:toggle-switch")
+    ->setCommandHandler(onSwitchCommand)
+    ->addToDevice(device);
+```
+
+### Command Handlers
+
+Command topics are auto-generated using the pattern `home/{uniqueId}/commands/{entity_type}`. Register a handler function to receive messages:
+
+```cpp
+// Climate entity with command handlers
 HA::Climate::create("climate_001", "Thermostat")
     ->setMinTemp(15)
     ->setMaxTemp(30)
     ->setTempStep(0.5)
     ->setTempUnit("C")
     ->setSupportedModes({"off", "heat", "cool", "auto"})
-    ->setCurrentTemperatureTopic("sensors/current_temp")
-    ->setTargetTemperatureTopic("sensors/target_temp")
-    ->setModeCommandTopic("climate/commands/mode", onModeChanged)
-    ->setTargetTemperatureCommandTopic("climate/commands/temp", onTempChanged)
+    ->setModeCommandHandler(onModeChanged)           // Topic: home/climate_001/commands/mode_set
+    ->setTargetTemperatureCommandHandler(onTempChanged)  // Topic: home/climate_001/commands/temperature_set
     ->addToDevice(device);
 
-// Alarm panel with command topic and handler
+// Alarm panel with command handler
 HA::AlarmControlPanel::create("alarm_001", "Alarm")
     ->setCode("1234")
-    ->setCommandTopic("alarm/commands", onAlarmCommand)
+    ->setCommandHandler(onAlarmCommand)              // Topic: home/alarm_001/commands/set
     ->addToDevice(device);
 
-// Switch with command topic and handler
+// Switch with command handler
 HA::Switch::create("switch_001", "My Switch")
-    ->setCommandTopic("switch/commands", onSwitchCommand)
+    ->setCommandHandler(onSwitchCommand)             // Topic: home/switch_001/commands/switch
     ->addToDevice(device);
 
 // Callback handlers
@@ -236,13 +244,10 @@ void onTempChanged(String temperature) {
 void onAlarmCommand(String command) {
     Serial.println("Alarm command: " + command);
 }
-```
 
-For generic MQTT topics (not tied to a component), use `sendToTopic()` to publish:
-
-```cpp
-// Send message
-HA::sendToTopic("device/status", "online");
+void onSwitchCommand(String state) {
+    Serial.println("Switch state: " + state);
+}
 ```
 
 ### Custom Logger

@@ -51,15 +51,6 @@ namespace HA {
         void resetOwner() { _owner = nullptr; }
 
         /**
-         * @brief Register a command topic subscription for this component.
-         * @param topic MQTT topic to subscribe to.
-         * @param handler Callback function invoked when a message is received.
-         * @return Pointer to this for method chaining.
-         * @note Subscriptions are collected during initialization and registered with MQTT.
-         */
-        void setCommandTopic(const String& topic, void (*handler)(String message));
-
-        /**
          * @brief Get registered command topic subscriptions.
          * @return Vector of topic subscription structures.
          */
@@ -76,6 +67,14 @@ namespace HA {
          * @param obj JsonObject to write base properties to.
          */
         void serializeBaseToJson(JsonObject obj) const;
+
+        /**
+         * @brief Add a topic subscription internally.
+         * @param topic MQTT topic to subscribe to.
+         * @param handler Callback function invoked when a message is received.
+         * @note This method is for internal library use only.
+         */
+        void addTopicSubscription(const String& topic, void (*handler)(String message));
 
     private:
         // Pure virtual method for component-specific serialization

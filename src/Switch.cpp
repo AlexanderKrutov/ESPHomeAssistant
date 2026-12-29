@@ -32,9 +32,9 @@ namespace HA {
         return this;
     }
 
-    Switch* Switch::setCommandTopic(const String& topic, void (*handler)(String message)) {
-        _commandTopic = topic;
-        Component::setCommandTopic(topic, handler);
+    Switch* Switch::setCommandHandler(void (*handler)(String message)) {
+        _commandTopic = "home/" + _uniqueId + "/commands/switch";
+        addTopicSubscription(_commandTopic, handler);
         return this;
     }
 
@@ -89,7 +89,7 @@ namespace HA {
             obj["val_tpl"] = _valueTemplate;
         }
 
-        // command_topic
+        // command_topic (auto-generated)
         if (!_commandTopic.isEmpty()) {
             obj["cmd_t"] = _commandTopic;
         }

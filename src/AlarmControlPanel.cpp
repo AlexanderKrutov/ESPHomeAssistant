@@ -31,9 +31,9 @@ namespace HA {
         return this;
     }
 
-    AlarmControlPanel* AlarmControlPanel::setCommandTopic(const String& topic, void (*handler)(String message)) {
-        _commandTopic = topic;
-        Component::setCommandTopic(topic, handler);
+    AlarmControlPanel* AlarmControlPanel::setCommandHandler(void (*handler)(String message)) {
+        _commandTopic = "home/" + _uniqueId + "/commands/set";
+        addTopicSubscription(_commandTopic, handler);
         return this;
     }
 

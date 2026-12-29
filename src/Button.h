@@ -24,7 +24,7 @@ namespace HA {
         Button* setAvailabilityTopic(const String& topic);
         Button* setAvailabilityTemplate(const String& templateStr);
 
-        Button* setCommandTopic(const String& topic, void (*handler)(String message) = nullptr);
+        Button* setCommandHandler(void (*handler)(String message));
 
         Button* setPayloadPress(const String& payload);
 

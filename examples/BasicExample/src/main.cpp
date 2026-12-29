@@ -188,20 +188,20 @@ void setup() {
         ->setModeStateTemplate("{{ value_json.thermostat_mode }}")
         ->setTargetTemperatureTemplate("{{ value_json.thermostat_target_temp }}")
         // commands
-        ->setModeCommandTopic("home/" + deviceId + "/commands/mode", onThermostatModeChanged)
-        ->setTargetTemperatureCommandTopic("home/" + deviceId + "/commands/temp", onThermostatTargetTempChanged)
+        ->setModeCommandHandler(onThermostatModeChanged)
+        ->setTargetTemperatureCommandHandler(onThermostatTargetTempChanged)
         ->addToDevice(device);
 
     HA::AlarmControlPanel::create("alarm_panel_" + id, "Alarm panel")
         ->setCode("1234")
         ->setSupportedModes({"arm_away"})
         ->setValueTemplate("{{ value_json.alarm_state }}")
-        ->setCommandTopic("home/" + deviceId + "/commands/alarm", onAlarmStateChanged)
+        ->setCommandHandler(onAlarmStateChanged)
         ->addToDevice(device);
 
     HA::Switch::create("switch_" + id, "Allow pairing")
         ->setValueTemplate("{{ value_json.switch_state }}")
-        ->setCommandTopic("home/" + deviceId + "/commands/switch", onSwitchStateChanged)
+        ->setCommandHandler(onSwitchStateChanged)
         ->setIcon("mdi:human-greeting-proximity")
         ->addToDevice(device);
 

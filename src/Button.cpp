@@ -23,9 +23,9 @@ namespace HA {
         return this;
     }
 
-    Button* Button::setCommandTopic(const String& topic, void (*handler)(String message)) {
-        _commandTopic = topic;
-        Component::setCommandTopic(topic, handler);
+    Button* Button::setCommandHandler(void (*handler)(String message)) {
+        _commandTopic = "home/" + _uniqueId + "/commands/press";
+        addTopicSubscription(_commandTopic, handler);
         return this;
     }
 
