@@ -49,13 +49,6 @@ namespace HA {
     void initialize(Device* device);
 
     /**
-     * @brief Send a message to an MQTT topic.
-     * @param topic MQTT topic to publish to.
-     * @param message Message payload to send.
-     */
-    void sendToTopic(String topic, String message);
-
-    /**
      * @brief Main loop function - call periodically from your task loop.
      * @return true if connected to MQTT broker, false otherwise.
      * @note Handles MQTT reconnection, state publishing, and message processing.

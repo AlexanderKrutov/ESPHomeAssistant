@@ -18,7 +18,7 @@ namespace HA {
         device->addComponent(this);
     }
 
-    void Component::addTopicSubscription(const String& topic, void (*handler)(String message)) {
+    void Component::addTopicSubscription(const String& topic, std::function<void(String)> handler) {
         _commandSubscriptions.push_back({topic, handler});
     }
 

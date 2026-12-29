@@ -12,27 +12,12 @@ namespace HA {
         : Component("switch", uniqueId, name) {
     }
 
-    Switch* Switch::setAvailabilityTopic(const String& topic) {
-        _availabilityTopic = topic;
-        return this;
-    }
-
-    Switch* Switch::setAvailabilityTemplate(const String& templateStr) {
-        _availabilityTemplate = templateStr;
-        return this;
-    }
-
-    Switch* Switch::setStateTopic(const String& topic) {
-        _stateTopic = topic;
-        return this;
-    }
-
     Switch* Switch::setValueTemplate(const String& templateStr) {
         _valueTemplate = templateStr;
         return this;
     }
 
-    Switch* Switch::setCommandHandler(void (*handler)(String message)) {
+    Switch* Switch::setCommandHandler(std::function<void(String)> handler) {
         _commandTopic = "home/" + _uniqueId + "/commands/switch";
         addTopicSubscription(_commandTopic, handler);
         return this;
@@ -75,14 +60,11 @@ namespace HA {
     void Switch::serializeToJson(Device* device, JsonObject obj) {
         serializeBaseToJson(obj);
 
-        // availability_topic
-        obj["avty_t"] = _availabilityTopic.isEmpty() ? device->getAvailabilityTopic() : _availabilityTopic;
-        if (!_availabilityTemplate.isEmpty()) {
-            obj["avty_tpl"] = _availabilityTemplate;
-        }
+        // availability_topic (use device availability topic)
+        obj["avty_t"] = device->getAvailabilityTopic();
 
-        // state_topic
-        obj["stat_t"] = _stateTopic.isEmpty()? device->getStatusTopic() : _stateTopic;
+        // state_topic (use device status topic)
+        obj["stat_t"] = device->getStatusTopic();
 
         // value_template
         if (!_valueTemplate.isEmpty()) {

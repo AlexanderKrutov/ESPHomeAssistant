@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ArduinoJson.h>
+#include <functional>
 #include <vector>
 
 #include "Device.h"
@@ -71,10 +72,10 @@ namespace HA {
         /**
          * @brief Add a topic subscription internally.
          * @param topic MQTT topic to subscribe to.
-         * @param handler Callback function invoked when a message is received.
+         * @param handler function invoked when a message is received.
          * @note This method is for internal library use only.
          */
-        void addTopicSubscription(const String& topic, void (*handler)(String message));
+        void addTopicSubscription(const String& topic, std::function<void(String)> handler);
 
     private:
         // Pure virtual method for component-specific serialization

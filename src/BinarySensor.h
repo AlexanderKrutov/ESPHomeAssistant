@@ -26,44 +26,30 @@ namespace HA {
         static BinarySensor* create(const String& uniqueId, const String& name);
 
         /**
-         * @brief Set custom availability topic.
-         * @param topic MQTT topic for availability status.
-         * @return Pointer to this BinarySensor for chaining.
-         */
-        BinarySensor* setAvailabilityTopic(const String& topic);
-
-        /**
-         * @brief Set custom state topic.
-         * @param topic MQTT topic for sensor state.
-         * @return Pointer to this BinarySensor for chaining.
-         */
-        BinarySensor* setStateTopic(const String& topic);
-
-        /**
          * @brief Set value template for state transformation.
          * @param tpl Jinja2 template string.
-         * @return Pointer to this BinarySensor for chaining.
+         * @return Pointer to this BinarySensor for method chaining.
          */
         BinarySensor* setValueTemplate(const String& tpl);
 
         /**
          * @brief Set device class for sensor type.
          * @param deviceClass Enum value specifying sensor type.
-         * @return Pointer to this BinarySensor for chaining.
+         * @return Pointer to this BinarySensor for method chaining.
          */
         BinarySensor* setDeviceClass(DeviceClass deviceClass);
 
         /**
          * @brief Set icon for Home Assistant display.
          * @param icon Icon string (e.g., "mdi:signal").
-         * @return Pointer to this BinarySensor for chaining.
+         * @return Pointer to this BinarySensor for method chaining.
          */
         BinarySensor* setIcon(const String& icon);
 
         /**
          * @brief Set entity category for grouping.
          * @param category Enum value (e.g., Diagnostic, Config).
-         * @return Pointer to this BinarySensor for chaining.
+         * @return Pointer to this BinarySensor for method chaining.
          */
         BinarySensor* setEntityCategory(EntityCategory category);
 
@@ -86,8 +72,6 @@ namespace HA {
          */
         BinarySensor(const String& uniqueId, const String& name);
 
-        String _availabilityTopic;    // MQTT availability topic
-        String _stateTopic;           // MQTT state topic
         String _valueTemplate;        // Jinja2 value template
         String _deviceClass;          // Device class string
         String _icon;                 // Icon string

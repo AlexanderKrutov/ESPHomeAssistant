@@ -32,70 +32,70 @@ namespace HA {
         /**
          * @brief Set unique device identifier.
          * @param id Device ID string.
-         * @return Pointer to this Device for chaining.
+         * @return Pointer to this Device for method chaining.
          */
         Device* setDeviceId(const String& id);
 
         /**
          * @brief Set human-readable device name.
          * @param name Device display name.
-         * @return Pointer to this Device for chaining.
+         * @return Pointer to this Device for method chaining.
          */
         Device* setDeviceName(const String& name);
 
         /**
          * @brief Set software version string.
          * @param version Software version (e.g., "1.0.0").
-         * @return Pointer to this Device for chaining.
+         * @return Pointer to this Device for method chaining.
          */
         Device* setSoftwareVersion(const String& version);
 
         /**
          * @brief Set hardware version string.
          * @param version Hardware version (e.g., "1.0").
-         * @return Pointer to this Device for chaining.
+         * @return Pointer to this Device for method chaining.
          */
         Device* setHardwareVersion(const String& version);
 
         /**
          * @brief Set device manufacturer name.
          * @param mf Manufacturer name string.
-         * @return Pointer to this Device for chaining.
+         * @return Pointer to this Device for method chaining.
          */
         Device* setManufacturer(const String& mf);
 
         /**
          * @brief Set device model name.
          * @param mdl Model name string.
-         * @return Pointer to this Device for chaining.
+         * @return Pointer to this Device for method chaining.
          */
         Device* setModel(const String& mdl);
 
         /**
          * @brief Set custom URL for device configuration page.
          * @param url Device configuration URL.
-         * @return Pointer to this Device for chaining.
+         * @return Pointer to this Device for method chaining.
          */
         Device* setCustomUrl(const String& url);
 
         /**
          * @brief Set origin name for device grouping in Home Assistant.
          * @param name Origin name string.
-         * @return Pointer to this Device for chaining.
+         * @return Pointer to this Device for method chaining.
          */
         Device* setOriginName(const String& name);
 
         /**
          * @brief Set origin software version for device grouping.
          * @param version Origin software version.
-         * @return Pointer to this Device for chaining.
+         * @return Pointer to this Device for method chaining.
          */
         Device* setOriginSwVersion(const String& version);
 
         /**
          * @brief Set state provider callback for device status topic.
          * @param provider Function returning JSON state string.
-         * @return Pointer to this Device for chaining.
+         * @return Pointer to this Device for method chaining.
          */
         Device* setStateProvider(String (*provider)(void));
 
@@ -138,7 +138,7 @@ namespace HA {
         /**
          * @brief Add a component (Sensor, BinarySensor, etc.) to this device.
          * @param component Pointer to the Component to add.
-         * @return Pointer to this Device for chaining.
+         * @return Pointer to this Device for method chaining.
          * @note The Device does NOT take ownership of the component.
          * @note Adding the same component to multiple devices is not allowed — subsequent calls are ignored.
          */

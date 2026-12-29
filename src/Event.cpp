@@ -1,6 +1,7 @@
 #include "Event.h"
 #include "Device.h"
 #include "ESPHomeAssistant.h"
+#include "Internal.h"
 
 namespace HA {
     /**
@@ -21,7 +22,7 @@ namespace HA {
      * @brief Set and initialize the event publisher to be called externally.
      */
     Event* Event::setPublisher(std::function<void(String)>& publisher) {
-        _stateTopic = "/home/" + _uniqueId + "/event";
+        _stateTopic = "home/" + _uniqueId + "/event";
         String topic = _stateTopic;
         publisher = [topic](String payload) {
             HA::sendToTopic(topic, payload);
@@ -29,17 +30,6 @@ namespace HA {
         return this;
     }
 
-    /**
-     * @brief Set the MQTT topic for availability status.
-     */
-    Event* Event::setAvailabilityTopic(const String& topic) {
-        _availabilityTopic = topic;
-        return this;
-    }
-
-    /**
-     * @brief Set the list of supported event types.
-     */
     Event* Event::setEventTypes(const std::vector<String>& eventTypes) {
         _eventTypes = eventTypes;
         return this;
@@ -79,9 +69,9 @@ namespace HA {
         // Write base properties (type, unique_id, name) from Component base class
         serializeBaseToJson(obj);
 
-        // Set state and availability topics (use device topics if not customized)
-        obj["stat_t"] = _stateTopic.isEmpty() ? device->getStatusTopic() : _stateTopic;
-        obj["avty_t"] = _availabilityTopic.isEmpty() ? device->getAvailabilityTopic() : _availabilityTopic;
+        // Set state and availability topics
+        obj["stat_t"] = _stateTopic;
+        obj["avty_t"] = device->getAvailabilityTopic();
 
         // Write optional icon if set
         if (!_icon.isEmpty()) obj["icon"] = _icon;

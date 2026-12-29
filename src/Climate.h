@@ -23,7 +23,7 @@ namespace HA {
          * @brief Factory method to create a new Climate instance.
          * @param uniqueId Unique identifier for the climate entity.
          * @param name Human-readable name for the entity.
-         * @return Pointer to newly created Climate instance.
+         * @return Pointer to the created Climate.
          * @note Climate() constructor is private; use create() factory method only.
          */
         static Climate* create(const String& uniqueId, const String& name);
@@ -31,102 +31,72 @@ namespace HA {
         /**
          * @brief Set minimum temperature for the climate entity.
          * @param temp Minimum temperature value (integer).
-         * @return Pointer to this for method chaining.
+         * @return Pointer to this Climate for method chaining.
          */
         Climate* setMinTemp(int temp);
 
         /**
          * @brief Set maximum temperature for the climate entity.
          * @param temp Maximum temperature value (integer).
-         * @return Pointer to this for method chaining.
+         * @return Pointer to this Climate for method chaining.
          */
         Climate* setMaxTemp(int temp);
 
         /**
          * @brief Set temperature adjustment step size.
          * @param step Temperature step value (e.g., 0.5 for half-degree increments).
-         * @return Pointer to this for method chaining.
+         * @return Pointer to this Climate for method chaining.
          */
         Climate* setTempStep(float step);
 
         /**
          * @brief Set temperature unit for the climate entity.
          * @param unit Temperature unit string (e.g., "C" for Celsius, "F" for Fahrenheit).
-         * @return Pointer to this for method chaining.
+         * @return Pointer to this Climate for method chaining.
          */
         Climate* setTempUnit(const String& unit);
 
         /**
-         * @brief Set the MQTT topic for availability status.
-         * @param topic MQTT topic string for availability messages.
-         * @return Pointer to this for method chaining.
-         */
-        Climate* setAvailabilityTopic(const String& topic);
-
-        /**
-         * @brief Set the topic for current temperature state.
-         * @param topic MQTT topic for receiving current temperature readings.
-         * @param templateStr Optional JSON template to extract temperature value from payload.
-         * @return Pointer to this for method chaining.
-         */
-        Climate* setCurrentTemperatureTopic(const String& topic);
-
-        /**
          * @brief Set the template for current temperature state.
          * @param templateStr JSON template to extract temperature value from payload.
-         * @return Pointer to this for method chaining.
+         * @return Pointer to this Climate for method chaining.
          */
         Climate* setCurrentTemperatureTemplate(const String& templateStr);
 
         /**
-         * @brief Set the topic and optional template for target temperature state.
-         * @param topic MQTT topic for receiving target temperature readings.
-         * @param templateStr Optional JSON template to extract target temperature value.
-         * @return Pointer to this for method chaining.
-         */
-        Climate* setTargetTemperatureTopic(const String& topic, const String& templateStr = "");
-
-        /**
          * @brief Set the template for target temperature state.
          * @param templateStr Optional JSON template to extract target temperature value.
-         * @return Pointer to this for method chaining.
+         * @return Pointer to this Climate for method chaining.
          */
         Climate* setTargetTemperatureTemplate(const String& templateStr);
 
         /**
-         * @brief Set the topic for climate mode state.
-         * @param topic MQTT topic for receiving current mode state.
-         * @return Pointer to this for method chaining.
-         */
-        Climate* setModeStateTopic(const String& topic);
-
-        /**
          * @brief Set the template for climate mode state.
          * @param templateStr Optional JSON template to extract mode value from payload.
-         * @return Pointer to this for method chaining.
+         * @return Pointer to this Climate for method chaining.
          */
         Climate* setModeStateTemplate(const String& templateStr);
 
         /**
-         * @brief Set the MQTT topic for sending mode commands.
-         * @param handler Callback function invoked when a message is received on this topic.
-         * @return Pointer to this for method chaining.
+         * @brief Set the callback handler for mode commands.
+         * @param handler Callback function invoked when a message is received on the mode command topic.
+         * @return Pointer to this Climate for method chaining.
          * @note Command topic is auto-generated as home/{uniqueId}/commands/mode_set.
          */
-        Climate* setModeCommandHandler(void (*handler)(String message));
+        Climate* setModeCommandHandler(std::function<void(String)> handler);
 
         /**
-         * @brief Set the MQTT topic for sending target temperature commands.
-         * @param handler Callback function invoked when a message is received on this topic.
-         * @return Pointer to this for method chaining.
+         * @brief Set the callback handler for target temperature commands.
+         * @param handler Callback function invoked when a message is received on the temperature command topic.
+         * @return Pointer to this Climate for method chaining.
          * @note Command topic is auto-generated as home/{uniqueId}/commands/temperature_set.
          */
-        Climate* setTargetTemperatureCommandHandler(void (*handler)(String message));
+        Climate* setTargetTemperatureCommandHandler(std::function<void(String)> handler);
 
         /**
          * @brief Set the list of supported climate modes.
          * @param modes Vector of mode strings (e.g., "off", "heat", "cool", "auto", "dry").
-         * @return Pointer to this for method chaining.
+         * @return Pointer to this Climate for method chaining.
          */
         Climate* setSupportedModes(const std::vector<String>& modes);
 
@@ -154,14 +124,8 @@ namespace HA {
         float _tempStep = 0.5;
         String _tempUnit = "C";
 
-        String _availabilityTopic;
-        String _currentTemperatureTopic;
         String _currentTemperatureTemplate;
-
-        String _targetTemperatureTopic;
         String _targetTemperatureTemplate;
-
-        String _modeStateTopic;
         String _modeStateTemplate;
 
         String _modeCommandTopic;

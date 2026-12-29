@@ -302,12 +302,17 @@ namespace HA {
         _mqtt.setClient(_wifiClient);
         _mqtt.setServer(_mqttServer.c_str(), _mqttPort);
         _mqtt.setCallback(mqttReceiverCallback);
-        _mqtt.setBufferSize(8192);
+        _mqtt.setBufferSize(_discoveryPayload.length() + 256);
         _mqtt.setKeepAlive(2 * _mqttReportPeriod);
 
         _initialized = (device != nullptr);
     }
 
+        /**
+     * @brief Internal function to queue a message for publishing to an MQTT topic.
+     * @param topic MQTT topic to publish to.
+     * @param message Message payload to send.
+     */
     void sendToTopic(String topic, String message) {
         ensureMutexes();
 

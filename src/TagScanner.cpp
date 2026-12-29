@@ -2,6 +2,8 @@
 
 #include "Device.h"
 #include "TagScanner.h"
+#include "ESPHomeAssistant.h"
+#include "Internal.h"
 
 namespace HA {
     TagScanner* TagScanner::create(const String& uniqueId, const String& name) {
@@ -12,8 +14,12 @@ namespace HA {
         : Component("tag", uniqueId, name) {
     }
 
-    TagScanner* TagScanner::setTopic(const String& topic) {
-        _topic = topic;
+    TagScanner* TagScanner::setPublisher(std::function<void(String)>& publisher) {
+        _tagsTopic = "home/" + _uniqueId + "/tags";
+        String topic = _tagsTopic;
+        publisher = [topic](String payload) {
+            HA::sendToTopic(topic, payload);
+        };
         return this;
     }
 
@@ -30,7 +36,7 @@ namespace HA {
         serializeBaseToJson(obj);
 
         // topic (required) - MQTT topic subscribed to receive tag scanned events
-        obj["topic"] = _topic;
+        obj["topic"] = _tagsTopic;
 
         // value_template (optional) - defines a template that returns a tag ID
         if (!_valueTemplate.isEmpty()) {

@@ -82,6 +82,8 @@ String thermostatMode = "auto";
 String switchState = "OFF";
 String alarmState = "DISARMED";
 
+std::function<void(String)> tagPublisher;
+
 
 String onDeviceStateRequested() {
     JsonDocument doc;
@@ -206,8 +208,11 @@ void setup() {
         ->addToDevice(device);
 
     HA::TagScanner::create("tag_" + id, "RFID Scanner")
-        ->setTopic("home/" + deviceId + "/tags")
+        ->setPublisher(tagPublisher)
         ->addToDevice(device);
+
+    // Publish tag when needed
+    // tagPublisher("a1b2c3d4");
     
     // Initialize Home Assistant integration
     HA::initialize(device);

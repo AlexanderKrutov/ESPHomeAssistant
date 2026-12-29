@@ -46,22 +46,6 @@ namespace HA {
     }
 
     /**
-     * @brief Set the MQTT topic for availability status.
-     */
-    Climate* Climate::setAvailabilityTopic(const String& topic) {
-        _availabilityTopic = topic;
-        return this;
-    }
-
-    /**
-     * @brief Set the topic for current temperature state.
-     */
-    Climate* Climate::setCurrentTemperatureTopic(const String& topic) {
-        _currentTemperatureTopic = topic;
-        return this;
-    }
-
-    /**
      * @brief Set the template for current temperature state.
      */
     Climate* Climate::setCurrentTemperatureTemplate(const String& templateStr) {
@@ -70,26 +54,10 @@ namespace HA {
     }
 
     /**
-     * @brief Set the topic for target temperature state.
-     */
-    Climate* Climate::setTargetTemperatureTopic(const String& topic, const String& templateStr) {
-        _targetTemperatureTopic = topic;
-        return this;
-    }
-
-    /**
      * @brief Set the template for target temperature state.
      */
     Climate* Climate::setTargetTemperatureTemplate(const String& templateStr) {
         _targetTemperatureTemplate = templateStr;
-        return this;
-    }
-
-    /**
-     * @brief Set the topic for climate mode state.
-     */
-    Climate* Climate::setModeStateTopic(const String& topic) {
-        _modeStateTopic = topic;
         return this;
     }
 
@@ -104,7 +72,7 @@ namespace HA {
     /**
      * @brief Set the MQTT topic for sending mode commands.
      */
-    Climate* Climate::setModeCommandHandler(void (*handler)(String message)) {
+    Climate* Climate::setModeCommandHandler(std::function<void(String)> handler) {
         _modeCommandTopic = "home/" + _uniqueId + "/commands/mode_set";
         addTopicSubscription(_modeCommandTopic, handler);
         return this;
@@ -113,7 +81,7 @@ namespace HA {
     /**
      * @brief Set the MQTT topic for sending target temperature commands.
      */
-    Climate* Climate::setTargetTemperatureCommandHandler(void (*handler)(String message)) {
+    Climate* Climate::setTargetTemperatureCommandHandler(std::function<void(String)> handler) {
         _targetTemperatureCommandTopic = "home/" + _uniqueId + "/commands/temperature_set";
         addTopicSubscription(_targetTemperatureCommandTopic, handler);
         return this;
@@ -154,32 +122,34 @@ namespace HA {
         obj["temp_unit"] = _tempUnit;
 
         // Set availability topic (use device default if not customized)
-        obj["avty_t"] = _availabilityTopic.isEmpty() ? device->getAvailabilityTopic() : _availabilityTopic;
+        obj["avty_t"] = device->getAvailabilityTopic();
 
-        // Current temperature topic can be defined optionally,
-        // otherwise device state topic is used
-        obj["curr_temp_t"] = _currentTemperatureTopic.isEmpty() ? device->getStatusTopic() : _currentTemperatureTopic;
+        // Current temperature topic uses device state topic
+        obj["curr_temp_t"] = device->getStatusTopic();
         if (!_currentTemperatureTemplate.isEmpty()) {
             obj["curr_temp_tpl"] = _currentTemperatureTemplate;
         }
 
-        // Current mode topic can be defined optionally,
-        // otherwise device state topic is used
-        obj["mode_stat_t"] = _modeStateTopic.isEmpty() ? device->getStatusTopic() : _modeStateTopic;
+        // Current mode topic uses device state topic
+        obj["mode_stat_t"] = device->getStatusTopic();
         if (!_modeStateTemplate.isEmpty()) {
             obj["mode_stat_tpl"] = _modeStateTemplate;
         }
         
-        // Target temperature topic can be defined optionally,
-        // otherwise device state topic is used
-        obj["temp_stat_t"] = _targetTemperatureTopic.isEmpty() ? device->getStatusTopic() : _targetTemperatureTopic;
+        // Target temperature topic uses device state topic
+        obj["temp_stat_t"] = device->getStatusTopic();
         if (!_targetTemperatureTemplate.isEmpty()) {
             obj["temp_stat_tpl"] = _targetTemperatureTemplate;
         }
     
         // Set command topics if configured
-        if (!_modeCommandTopic.isEmpty()) obj["mode_cmd_t"] = _modeCommandTopic;
-        if (!_targetTemperatureCommandTopic.isEmpty()) obj["temp_cmd_t"] = _targetTemperatureCommandTopic;
+        if (!_modeCommandTopic.isEmpty()) {
+            obj["mode_cmd_t"] = _modeCommandTopic;
+        }
+
+        if (!_targetTemperatureCommandTopic.isEmpty()) {
+            obj["temp_cmd_t"] = _targetTemperatureCommandTopic;
+        }
 
         // Serialize supported modes as JSON array
         JsonArray modes = obj["modes"].to<JsonArray>();

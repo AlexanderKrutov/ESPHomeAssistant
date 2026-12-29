@@ -26,58 +26,44 @@ namespace HA {
         static Sensor* create(const String& uniqueId, const String& name);
 
         /**
-         * @brief Set custom state topic.
-         * @param topic MQTT topic for sensor state.
-         * @return Pointer to this Sensor for chaining.
-         */
-        Sensor* setStateTopic(const String& topic);
-
-        /**
-         * @brief Set custom availability topic.
-         * @param topic MQTT topic for availability status.
-         * @return Pointer to this Sensor for chaining.
-         */
-        Sensor* setAvailabilityTopic(const String& topic);
-
-        /**
          * @brief Set value template for state transformation.
          * @param tpl Jinja2 template string.
-         * @return Pointer to this Sensor for chaining.
+         * @return Pointer to this Sensor for method chaining.
          */
         Sensor* setValueTemplate(const String& tpl);
 
         /**
          * @brief Set unit of measurement.
          * @param unit Unit string (e.g., "°C", "%", "mmHg").
-         * @return Pointer to this Sensor for chaining.
+         * @return Pointer to this Sensor for method chaining.
          */
         Sensor* setUnitOfMeasure(const String& unit);
 
         /**
          * @brief Set device class for sensor type.
          * @param deviceClass Enum value specifying sensor type.
-         * @return Pointer to this Sensor for chaining.
+         * @return Pointer to this Sensor for method chaining.
          */
         Sensor* setDeviceClass(DeviceClass deviceClass);
 
         /**
          * @brief Set icon for Home Assistant display.
          * @param icon Icon string (e.g., "mdi:thermometer").
-         * @return Pointer to this Sensor for chaining.
+         * @return Pointer to this Sensor for method chaining.
          */
         Sensor* setIcon(const String& icon);
 
         /**
          * @brief Set entity category for grouping.
          * @param category Enum value (e.g., Diagnostic, Config).
-         * @return Pointer to this Sensor for chaining.
+         * @return Pointer to this Sensor for method chaining.
          */
         Sensor* setEntityCategory(EntityCategory category);
 
         /**
          * @brief Set suggested display precision.
          * @param precision Number of decimal places (default: -1 = auto).
-         * @return Pointer to this Sensor for chaining.
+         * @return Pointer to this Sensor for method chaining.
          */
         Sensor* setSuggestedDisplayPrecision(int precision);
 
@@ -100,8 +86,6 @@ namespace HA {
          */
         Sensor(const String& uniqueId, const String& name);
 
-        String _stateTopic;                   // MQTT state topic
-        String _availabilityTopic;            // MQTT availability topic
         String _valueTemplate;                // Jinja2 value template
         String _unitOfMeasure;                // Unit of measurement
         String _deviceClass;                  // Device class string

@@ -11,16 +11,6 @@ namespace HA {
         : Component("binary_sensor", uniqueId, name) {
     }
 
-    BinarySensor* BinarySensor::setAvailabilityTopic(const String& topic) {
-        _availabilityTopic = topic;
-        return this;
-    }
-
-    BinarySensor* BinarySensor::setStateTopic(const String& topic) {
-        _stateTopic = topic;
-        return this;
-    }
-
     BinarySensor* BinarySensor::setValueTemplate(const String& tpl) {
         _valueTemplate = tpl;
         return this;
@@ -49,9 +39,9 @@ namespace HA {
         // Write base properties
         serializeBaseToJson(obj);
 
-        // Set state and availability topics (use device topics if not customized)
-        obj["stat_t"] = _stateTopic.isEmpty() ? device->getStatusTopic() : _stateTopic;
-        obj["avty_t"] = _availabilityTopic.isEmpty() ? device->getAvailabilityTopic() : _availabilityTopic;
+        // Set state and availability topics
+        obj["stat_t"] = device->getStatusTopic();
+        obj["avty_t"] = device->getAvailabilityTopic();
 
         // Write optional properties if set
         if (!_valueTemplate.isEmpty()) obj["val_tpl"] = _valueTemplate;

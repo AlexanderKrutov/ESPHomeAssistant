@@ -13,17 +13,7 @@ namespace HA {
         : Component("button", uniqueId, name) {
     }
 
-    Button* Button::setAvailabilityTopic(const String& topic) {
-        _availabilityTopic = topic;
-        return this;
-    }
-
-    Button* Button::setAvailabilityTemplate(const String& templateStr) {
-        _availabilityTemplate = templateStr;
-        return this;
-    }
-
-    Button* Button::setCommandHandler(void (*handler)(String message)) {
+    Button* Button::setCommandHandler(std::function<void(String)> handler) {
         _commandTopic = "home/" + _uniqueId + "/commands/press";
         addTopicSubscription(_commandTopic, handler);
         return this;
@@ -66,14 +56,8 @@ namespace HA {
     void Button::serializeToJson(Device* device, JsonObject obj) {
         serializeBaseToJson(obj);
 
-        // availability_topic
-        obj["avty_t"] = _availabilityTopic.isEmpty()
-                            ? device->getAvailabilityTopic()
-                            : _availabilityTopic;
-
-        if (!_availabilityTemplate.isEmpty()) {
-            obj["avty_tpl"] = _availabilityTemplate;
-        }
+        // availability_topic (use device availability topic)
+        obj["avty_t"] = device->getAvailabilityTopic();
 
         // command_topic (required)
         obj["cmd_t"] = _commandTopic;

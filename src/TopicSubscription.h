@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include <functional>
 #include <vector>
 
 namespace HA {
@@ -11,7 +12,7 @@ namespace HA {
      */
     struct TopicSubscription {
         String topic;
-        void (*handler)(String message);
+        std::function<void(String)> handler;
     };
 
 }

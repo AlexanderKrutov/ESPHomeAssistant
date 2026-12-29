@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include "Component.h"
 #include "Device.h"
 
@@ -27,16 +29,16 @@ namespace HA {
         static TagScanner* create(const String& uniqueId, const String& name);
 
         /**
-         * @brief Set the MQTT topic subscribed to receive tag scanned events.
-         * @param topic MQTT topic for tag scan events.
-         * @return Pointer to this TagScanner for chaining.
+         * @brief Set the MQTT message publisher callback.
+         * @param publisher Function that publishes messages to MQTT topics.
+         * @return Pointer to this TagScanner for method chaining.
          */
-        TagScanner* setTopic(const String& topic);
+        TagScanner* setPublisher(std::function<void(String)>& publisher);
 
         /**
          * @brief Set value template for tag ID extraction.
          * @param tpl Jinja2 template string that returns a tag ID.
-         * @return Pointer to this TagScanner for chaining.
+         * @return Pointer to this TagScanner for method chaining.
          */
         TagScanner* setValueTemplate(const String& tpl);
 
@@ -59,7 +61,7 @@ namespace HA {
          */
         TagScanner(const String& uniqueId, const String& name);
 
-        String _topic;              // MQTT topic for tag scanned events (required)
+        String _tagsTopic;          // MQTT topic for tag scanned events (required)
         String _valueTemplate;      // Jinja2 value template for tag ID extraction
 
         friend class Device;

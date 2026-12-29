@@ -85,7 +85,6 @@ void loop() {
 | `HA::setConnection(server, port, user, password, reportPeriod)` | Set MQTT broker connection parameters |
 | `HA::setLogger(callback)` | Set custom logging callback (nullptr = Serial) |
 | `HA::initialize(device)` | Initialize the Home Assistant integration |
-| `HA::sendToTopic(topic, message)` | Publish a message to an MQTT topic |
 | `HA::loop()` | Main loop - call periodically, returns MQTT connection status |
 
 ### Device
@@ -112,7 +111,6 @@ HA::Sensor::create("temp_001", "Temperature")
     ->setSuggestedDisplayPrecision(1)
     ->setIcon("mdi:thermometer")
     ->setEntityCategory(HA::EntityCategory::Diagnostic)
-    ->setStateTopic("custom/topic")        // Optional custom topic
     ->setValueTemplate("{{ value | round(1) }}")  // Optional template
     ->addToDevice(device);
 
@@ -142,24 +140,38 @@ HA::BinarySensor::create("conn_001", "Connection")
 // Door sensor
 HA::BinarySensor::create("door_001", "Door")
     ->setDeviceClass(HA::DeviceClass::Door)
-    ->setStateTopic("sensors/door")
     ->addToDevice(device);
 ```
 
 ### Event
 
 ```cpp
-// Button press event
+std::function<void(String)> eventPublisher;
+
+// Event
 HA::Event::create("button_001", "Button Pressed")
     ->setEventTypes({"pressed", "double_pressed", "held"})
-    ->setIcon("mdi:button-pointer")
-    ->setStateTopic("events/button")
+    ->setPublisher(eventPublisher)  // Auto-generates topic: home/button_001/event
     ->addToDevice(device);
+
+// Publish event when needed
+eventPublisher("pressed");
 ```
 
 ### Climate
 
 ```cpp
+// Callback handlers for climate commands
+void onModeChanged(String mode) {
+    Serial.println("Mode changed: " + mode);
+    // Apply mode change to HVAC controller
+}
+
+void onTempChanged(String temperature) {
+    Serial.println("Temp changed: " + temperature);
+    // Apply temperature change to HVAC controller
+}
+
 // HVAC climate entity
 HA::Climate::create("climate_001", "Thermostat")
     ->setMinTemp(15)
@@ -167,8 +179,9 @@ HA::Climate::create("climate_001", "Thermostat")
     ->setTempStep(0.5)
     ->setTempUnit("C")
     ->setSupportedModes({"off", "heat", "cool", "auto"})
-    ->setCurrentTemperatureTopic("sensors/current_temp")
-    ->setTargetTemperatureTopic("sensors/target_temp")
+    ->setCurrentTemperatureTemplate("{{ value_json.temp }}")
+    ->setTargetTemperatureTemplate("{{ value_json.target_temp }}")
+    ->setModeStateTemplate("{{ value_json.mode }}")
     ->setModeCommandHandler(onModeChanged)
     ->setTargetTemperatureCommandHandler(onTempChanged)
     ->addToDevice(device);
@@ -181,12 +194,25 @@ HA::Climate::create("climate_001", "Thermostat")
 HA::Button::create("reboot_001", "Reboot")
     ->setDeviceClass("reboot")
     ->setIcon("mdi:restart")
+    ->setCommandHandler(onButtonPress)
     ->addToDevice(device);
+
+// Button press handler
+void onButtonPress(String payload) {
+    Serial.println("Button pressed: " + payload);
+    // Perform reboot or other action
+}
 ```
 
 ### Alarm Control Panel
 
 ```cpp
+// Callback handler for alarm commands
+void onAlarmCommand(String command) {
+    Serial.println("Alarm command: " + command);
+    // Process arm/disarm command
+}
+
 // Security alarm panel
 HA::AlarmControlPanel::create("alarm_001", "Alarm")
     ->setCode("1234")
@@ -198,6 +224,12 @@ HA::AlarmControlPanel::create("alarm_001", "Alarm")
 ### Switch
 
 ```cpp
+// Callback handler for switch commands
+void onSwitchCommand(String state) {
+    Serial.println("Switch state: " + state);
+    // Apply switch state change to relay
+}
+
 // Relay switch
 HA::Switch::create("switch_001", "Relay")
     ->setIcon("mdi:toggle-switch")
@@ -205,65 +237,20 @@ HA::Switch::create("switch_001", "Relay")
     ->addToDevice(device);
 ```
 
-### Command Handlers
-
-Command topics are auto-generated using the pattern `home/{uniqueId}/commands/{entity_type}`. Register a handler function to receive messages:
+### Tag Scanner
 
 ```cpp
-// Climate entity with command handlers
-HA::Climate::create("climate_001", "Thermostat")
-    ->setMinTemp(15)
-    ->setMaxTemp(30)
-    ->setTempStep(0.5)
-    ->setTempUnit("C")
-    ->setSupportedModes({"off", "heat", "cool", "auto"})
-    ->setModeCommandHandler(onModeChanged)           // Topic: home/climate_001/commands/mode_set
-    ->setTargetTemperatureCommandHandler(onTempChanged)  // Topic: home/climate_001/commands/temperature_set
+// Publisher callback for sending tag scanned events
+std::function<void(String)> tagPublisher;
+
+// RFID/NFC tag scanner
+HA::TagScanner::create("tag_001", "RFID Scanner")
+    ->setValueTemplate("{{ value_json.tag_id }}")
+    ->setPublisher(tagPublisher)  // Auto-generates topic: home/tag_001/tags
     ->addToDevice(device);
 
-// Alarm panel with command handler
-HA::AlarmControlPanel::create("alarm_001", "Alarm")
-    ->setCode("1234")
-    ->setCommandHandler(onAlarmCommand)              // Topic: home/alarm_001/commands/set
-    ->addToDevice(device);
-
-// Switch with command handler
-HA::Switch::create("switch_001", "My Switch")
-    ->setCommandHandler(onSwitchCommand)             // Topic: home/switch_001/commands/switch
-    ->addToDevice(device);
-
-// Callback handlers
-void onModeChanged(String mode) {
-    Serial.println("Mode changed: " + mode);
-}
-
-void onTempChanged(String temperature) {
-    Serial.println("Temp changed: " + temperature);
-}
-
-void onAlarmCommand(String command) {
-    Serial.println("Alarm command: " + command);
-}
-
-void onSwitchCommand(String state) {
-    Serial.println("Switch state: " + state);
-}
-```
-
-### Custom Logger
-
-```cpp
-void myLogger(String message) {
-    // Send to custom destination (e.g., file, network)
-    Serial.print("[MY] ");
-    Serial.println(message);
-}
-
-// Set custom logger
-HA::setLogger(myLogger);
-
-// Use default Serial logger
-HA::setLogger(nullptr);
+// Publish tag ID when scanned
+tagPublisher("a1b2c3d4");
 ```
 
 ## Entity Categories
@@ -273,113 +260,6 @@ HA::setLogger(nullptr);
 | `None` | Regular entity | Always visible |
 | `Diagnostic` | Diagnostic data | Hidden by default (advanced mode) |
 | `Config` | Configuration entity | Hidden by default |
-
-## Device Classes
-
-The library supports all Home Assistant device classes:
-
-### Sensors
-- `Temperature`, `Humidity`, `Pressure`, `Power`, `Voltage`, `Current`
-- `Battery`, `SignalStrength`, `Speed`, `Illuminance`
-- `CarbonDioxide`, `ParticulateMatter` (PM1, PM2.5, PM10)
-- And many more...
-
-### Binary Sensors
-- `Motion`, `Presence`, `Door`, `Window`, `Lock`
-- `Smoke`, `GasDetected`, `Water`, `Vibration`
-- `Connectivity`, `Plug`, `Run`
-
-## MQTT Topics
-
-The library uses the following topic structure:
-
-| Topic | Purpose |
-|-------|---------|
-| `homeassistant/device/{id}/config` | Device discovery configuration |
-| `homeassistant/device/{id}/status` | Device status topic |
-| `homeassistant/device/{id}/availability` | Device availability (online/offline) |
-| `{custom}/sensor/{id}/config` | Sensor discovery configuration |
-| `{custom}/sensor/{id}/state` | Sensor state updates |
-
-## Home Assistant Discovery Payload
-
-Each entity is registered with a JSON configuration:
-
-```json
-{
-    "p": "sensor",
-    "uniq_id": "temp_001",
-    "name": "Temperature",
-    "stat_t": "homeassistant/device/device_001/status",
-    "avty_t": "homeassistant/device/device_001/availability",
-    "dev_cla": "temperature",
-    "unit_of_meas": "°C",
-    "sug_dsp_prc": 1,
-    "icon": "mdi:thermometer"
-}
-```
-
-## Project Structure
-
-```
-lib/ESPHomeAssistant/
-├── library.json          # PlatformIO library manifest
-├── README.md             # This file
-├── LICENSE               # MIT License
-├── src/
-│   ├── ESPHomeAssistant.h/.cpp   # Main entry point
-│   ├── Device.h/.cpp                   # Device entity
-│   ├── Component.h/.cpp                # Base component class
-│   ├── Sensor.h/.cpp                   # Sensor entity
-│   ├── BinarySensor.h/.cpp             # Binary sensor entity
-│   ├── Climate.h/.cpp                  # Climate entity
-│   ├── Event.h/.cpp                    # Event entity
-│   ├── EntityCategory.h                # Entity categories enum
-│   └── DeviceClass.h                   # Device classes enum
-└── examples/
-    └── BasicExample/               # Minimal example project
-        ├── platformio.ini
-        └── src/
-            └── main.cpp
-```
-
-## PlatformIO Registry
-
-This library is optimized for PlatformIO Registry:
-
-- **Name:** `ESPHomeAssistant`
-- **Version:** 1.0.0
-- **Framework:** Arduino
-- **Platform:** Espressif 32
-- **Dependencies:** ArduinoJson ^7.0.0
-
-To publish to PlatformIO Registry:
-
-```bash
-# Install PlatformIO CLI
-pip install -U platformio
-
-# Login to PlatformIO Registry
-pio account login
-
-# Publish the library
-cd lib/ESPHomeAssistant
-pio lib publish
-```
-
-## GitHub Repository Setup
-
-For automatic publishing, configure:
-
-1. **Repository Settings:**
-   - Set repository visibility (public)
-   - Add topics: `arduino`, `esp32`, `home-assistant`, `mqtt`, `sensor`
-
-2. **GitHub Actions** (optional CI):
-   - Add `.github/workflows/release.yml` for automated releases
-
-3. **Tags:**
-   - Create git tags for versioning: `git tag -a v1.0.0 -m "Version 1.0.0"`
 
 ## License
 

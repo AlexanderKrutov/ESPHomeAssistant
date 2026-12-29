@@ -16,22 +16,12 @@ namespace HA {
         : Component("alarm_control_panel", uniqueId, name) {
     }
 
-    AlarmControlPanel* AlarmControlPanel::setAvailabilityTopic(const String& topic) {
-        _availabilityTopic = topic;
-        return this;
-    }
-
-    AlarmControlPanel* AlarmControlPanel::setStateTopic(const String& topic) {
-        _stateTopic = topic;
-        return this;
-    }
-
     AlarmControlPanel* AlarmControlPanel::setValueTemplate(const String& templateStr) {
         _valueTemplate = templateStr;
         return this;
     }
 
-    AlarmControlPanel* AlarmControlPanel::setCommandHandler(void (*handler)(String message)) {
+    AlarmControlPanel* AlarmControlPanel::setCommandHandler(std::function<void(String)> handler) {
         _commandTopic = "home/" + _uniqueId + "/commands/set";
         addTopicSubscription(_commandTopic, handler);
         return this;
@@ -150,9 +140,9 @@ namespace HA {
         // Write base properties
         serializeBaseToJson(obj);
 
-        // Set state and availability topics (use device topics if not customized)
-        obj["stat_t"] = _stateTopic.isEmpty() ? device->getStatusTopic() : _stateTopic;
-        obj["avty_t"] = _availabilityTopic.isEmpty() ? device->getAvailabilityTopic() : _availabilityTopic;
+        // Set state and availability topics
+        obj["stat_t"] = device->getStatusTopic();
+        obj["avty_t"] = device->getAvailabilityTopic();
 
         // State template, if defined
         if (!_valueTemplate.isEmpty()) {
