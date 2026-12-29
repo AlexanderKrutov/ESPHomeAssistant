@@ -35,12 +35,7 @@ namespace HA {
          */
         Event* setAvailabilityTopic(const String& topic);
 
-        /**
-         * @brief Set the MQTT topic for event state messages.
-         * @param topic MQTT topic to publish event state changes.
-         * @return Pointer to this for method chaining.
-         */
-        Event* setStateTopic(const String& topic);
+        Event* setPublisher(std::function<void(String)>& publisher);
 
         /**
          * @brief Set the list of supported event types.

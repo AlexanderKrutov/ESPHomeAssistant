@@ -302,7 +302,7 @@ namespace HA {
         _mqtt.setClient(_wifiClient);
         _mqtt.setServer(_mqttServer.c_str(), _mqttPort);
         _mqtt.setCallback(mqttReceiverCallback);
-        _mqtt.setBufferSize(4096);
+        _mqtt.setBufferSize(8192);
         _mqtt.setKeepAlive(2 * _mqttReportPeriod);
 
         _initialized = (device != nullptr);

@@ -1,5 +1,6 @@
 #include "Event.h"
 #include "Device.h"
+#include "ESPHomeAssistant.h"
 
 namespace HA {
     /**
@@ -17,10 +18,14 @@ namespace HA {
     }
 
     /**
-     * @brief Set the MQTT topic for event state messages.
+     * @brief Set and initialize the event publisher to be called externally.
      */
-    Event* Event::setStateTopic(const String& topic) {
-        _stateTopic = topic;
+    Event* Event::setPublisher(std::function<void(String)>& publisher) {
+        _stateTopic = "/home/" + _uniqueId + "/event";
+        String topic = _stateTopic;
+        publisher = [topic](String payload) {
+            HA::sendToTopic(topic, payload);
+        };
         return this;
     }
 
