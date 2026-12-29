@@ -80,6 +80,7 @@ float targetTemp = 23.5;
 
 String thermostatMode = "auto";
 String switchState = "OFF";
+String sirenState = "OFF";
 String alarmState = "DISARMED";
 
 std::function<void(String)> tagPublisher;
@@ -96,6 +97,7 @@ String onDeviceStateRequested() {
     doc["thermostat_mode"] = thermostatMode;
     doc["alarm_state"] = alarmState;
     doc["switch_state"] = switchState;
+    doc["siren_state"] = sirenState;
     
     String payload;
     serializeJson(doc, payload);
@@ -119,6 +121,10 @@ void onSwitchStateChanged(String state) {
 
 void onAlarmStateChanged(String state) {
     alarmState = state;
+}
+
+void onSirenStateChanged(String state) {
+    sirenState = state;
 }
 
 // ============================================================================
@@ -205,6 +211,16 @@ void setup() {
         ->setValueTemplate("{{ value_json.switch_state }}")
         ->setCommandHandler(onSwitchStateChanged)
         ->setIcon("mdi:human-greeting-proximity")
+        ->addToDevice(device);
+
+    // Siren example with tones and volume control
+    HA::Siren::create("siren_" + id, "Test Siren")
+        ->setValueTemplate("{{ value_json.siren_state }}")
+        ->setAvailableTones({"bell", "fire", "alarm"})
+        ->setSupportDuration(true)
+        ->setSupportVolumeSet(true)
+        ->setCommandHandler(onSirenStateChanged)
+        ->setIcon("mdi:alarm")
         ->addToDevice(device);
 
     HA::TagScanner::create("tag_" + id, "RFID Scanner")
